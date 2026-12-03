@@ -1,0 +1,161 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "MUSEA 2046 · A visit to the Chrono-Museum",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "guided",
+      "label": "Curated route"
+    },
+    {
+      "id": "gallery",
+      "label": "Museum visit"
+    },
+    {
+      "id": "text",
+      "label": "List navigation"
+    }
+  ],
+  "mainPath": [
+    "lobby",
+    "wing",
+    "plaque",
+    "memory"
+  ],
+  "nodes": [
+    {
+      "id": "lobby",
+      "lane": "gallery",
+      "col": 0,
+      "type": "frontend",
+      "label": "Museum lobby",
+      "sublabel": "Meet MUSEA",
+      "width": 165
+    },
+    {
+      "id": "wing",
+      "lane": "gallery",
+      "col": 1,
+      "type": "frontend",
+      "label": "Decade wing",
+      "sublabel": "Four signed doors",
+      "width": 165
+    },
+    {
+      "id": "plaque",
+      "lane": "gallery",
+      "col": 2,
+      "type": "frontend",
+      "label": "Exhibit plaque",
+      "sublabel": "Le banc des graines · 2032",
+      "width": 165
+    },
+    {
+      "id": "memory",
+      "lane": "gallery",
+      "col": 3,
+      "type": "frontend",
+      "label": "Restored memory",
+      "sublabel": "One Mémoire token",
+      "width": 165
+    },
+    {
+      "id": "tour",
+      "lane": "guided",
+      "col": 1,
+      "type": "frontend",
+      "label": "Guided tour",
+      "sublabel": "An ordered set of stops",
+      "width": 165
+    },
+    {
+      "id": "index",
+      "lane": "text",
+      "col": 1,
+      "type": "frontend",
+      "label": "Exhibit list",
+      "sublabel": "Filter by year or room",
+      "width": 165
+    }
+  ],
+  "edges": [
+    {
+      "id": "lobby-wing",
+      "route": "straight",
+      "from": "lobby",
+      "to": "wing",
+      "label": "Enter a door",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "wing-plaque",
+      "from": "wing",
+      "to": "plaque",
+      "label": "Open a case",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "plaque-memory",
+      "from": "plaque",
+      "to": "memory",
+      "label": "Restore once",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "lobby-tour",
+      "fromSide": "top",
+      "from": "lobby",
+      "to": "tour",
+      "label": "Start tour",
+      "role": "branch",
+      "variant": "default"
+    },
+    {
+      "id": "tour-plaque",
+      "from": "tour",
+      "to": "plaque",
+      "label": "Read stop",
+      "role": "branch",
+      "variant": "default"
+    },
+    {
+      "id": "lobby-index",
+      "from": "lobby",
+      "to": "index",
+      "label": "Use list",
+      "role": "branch",
+      "variant": "default"
+    },
+    {
+      "id": "index-plaque",
+      "from": "index",
+      "to": "plaque",
+      "label": "Select title",
+      "role": "branch",
+      "variant": "default"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Read the exhibit",
+      "items": [
+        "Every entrance carries the same fiction label and story."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Return by another route",
+      "items": [
+        "The same visit keeps its restoration and token balance."
+      ]
+    }
+  ]
+}

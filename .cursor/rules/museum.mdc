@@ -1,0 +1,10 @@
+---
+description: Project-wide working agreement for the MUSEA 2046 museum
+alwaysApply: true
+---
+
+# Museum project guidance
+
+Read [the team guide](../../AGENTS.md) and apply [the project rules](../../rules.md) to every change.
+Use the acceptance scenario in [the PRD](../../docs/PRD.md) that matches the feature.
+For example, opening the same exhibit from a wing and a tour must preserve one restoration and one token award.

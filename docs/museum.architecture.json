@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MUSEA 2046 · Proposed museum architecture",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "viewBox": [
+      1208,
+      570
+    ]
+  },
+  "components": [
+    {
+      "id": "museum",
+      "type": "frontend",
+      "label": "Museum gallery",
+      "sublabel": "Four wings · guided tours",
+      "pos": [
+        36,
+        246
+      ],
+      "size": [
+        184,
+        72
+      ]
+    },
+    {
+      "id": "gateway",
+      "type": "backend",
+      "label": "Museum API",
+      "sublabel": "Restoration · recommendations",
+      "pos": [
+        354,
+        246
+      ],
+      "size": [
+        184,
+        72
+      ]
+    },
+    {
+      "id": "catalog",
+      "type": "backend",
+      "label": "Museum data layer",
+      "sublabel": "Exhibits · visits · counts",
+      "pos": [
+        672,
+        246
+      ],
+      "size": [
+        184,
+        72
+      ]
+    },
+    {
+      "id": "ledger",
+      "type": "database",
+      "label": "SQLite store",
+      "sublabel": "Persistent museum data",
+      "pos": [
+        990,
+        246
+      ],
+      "size": [
+        184,
+        72
+      ]
+    },
+    {
+      "id": "curator",
+      "type": "external",
+      "label": "Curator model",
+      "sublabel": "Optional server-side AI",
+      "pos": [
+        354,
+        456
+      ],
+      "size": [
+        184,
+        72
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "backend",
+      "label": "Museum MCP",
+      "sublabel": "Search · plan · add",
+      "pos": [
+        672,
+        38
+      ],
+      "size": [
+        184,
+        72
+      ]
+    },
+    {
+      "id": "client",
+      "type": "external",
+      "label": "MCP client",
+      "sublabel": "Visitor-authorized tools",
+      "pos": [
+        990,
+        38
+      ],
+      "size": [
+        184,
+        72
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "museum",
+      "to": "gateway",
+      "label": "Same-origin HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "from": "gateway",
+      "to": "catalog",
+      "label": "Visit commands",
+      "variant": "emphasis"
+    },
+    {
+      "from": "catalog",
+      "to": "ledger",
+      "label": "SQL transaction",
+      "variant": "emphasis"
+    },
+    {
+      "from": "gateway",
+      "to": "curator",
+      "label": "Exhibit IDs and tags",
+      "labelAt": [446, 387],
+      "variant": "dashed"
+    },
+    {
+      "from": "client",
+      "to": "tools",
+      "label": "MCP over HTTP",
+      "variant": "default"
+    },
+    {
+      "from": "tools",
+      "to": "catalog",
+      "label": "Shared operations",
+      "labelAt": [764, 178],
+      "variant": "default"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Restore a memory",
+      "items": [
+        "One restoration per visitor and exhibit earns a token."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Share one collection",
+      "items": [
+        "The gallery and MCP tools use the same exhibit IDs."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Keep the tour available",
+      "items": [
+        "Curator downtime falls back to a local recommendation."
+      ]
+    }
+  ]
+}
