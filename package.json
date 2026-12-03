@@ -1,14 +1,20 @@
 {
   "name": "musea-2046",
   "private": true,
-  "description": "MUSEA 2046 · musée des réussites imaginées de l'Humanité (Nuit de l'Info 2026)",
-  "workspaces": ["packages/*", "apps/*"],
+  "description": "MUSEA 2046 \u00b7 mus\u00e9e des r\u00e9ussites imagin\u00e9es de l'Humanit\u00e9 (Nuit de l'Info 2026)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @musea/web",
     "build": "npm run build -w litha-coffee-loader && npm run build -w @musea/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "check:content": "npm run check:content -w @musea/shared",
-    "preview": "npm run preview -w @musea/web"
+    "preview": "npm run preview -w @musea/web",
+    "test": "npm run test:ai -w @musea/web"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

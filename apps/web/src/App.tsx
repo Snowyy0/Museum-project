@@ -20,6 +20,9 @@ import { KeysHelp } from './components/KeysHelp';
 import { Modal } from './components/Modal';
 import { CuratorPanel } from './components/Curator';
 import { RoulettePanel } from './components/RoulettePanel';
+import { DiceOverlay, rollDice } from './components/Dice';
+import { dealBluff, answerBluff } from './state/bluffActions';
+import { useEasterEggs } from './easterEggs';
 import { ListPage, ToursPage, CollectionsPage, AboutPage, NotFoundPage, startTour } from './components/Pages';
 
 interface SpinState { spinning: boolean; result: SpinResult | null; error: string | null }
@@ -94,7 +97,7 @@ export default function App ()
         announce('La roue tourne…');
         try
         {
-            const result = await spinWheel(op, store.get().boostWing);
+            const result = await spinWheel(op);
             await new Promise<void>((resolve) => {
                 const timer = window.setTimeout(done, 7000);
                 function done (id?: string): void
@@ -162,6 +165,10 @@ export default function App ()
                 if (store.get().settings.guideEnabled) { silenceGuide(); announce(t('silenced')); }
                 else { updateSettings({ guideEnabled: true }); announce(t('unsilenced')); }
                 break;
+            case 'dice': rollDice(); break;
+            case 'bluff-deal': dealBluff(); break;
+            case 'bluff-true': void answerBluff(true); break;
+            case 'bluff-false': void answerBluff(false); break;
             case 'sound-toggle': {
                 const on = !store.get().settings.sound;
                 updateSettings({ sound: on });
@@ -184,6 +191,8 @@ export default function App ()
         EventBus.on('game:near', onNear);
         return () => { EventBus.off('game:interact', onInteract); EventBus.off('game:command', onCmd); EventBus.off('game:near', onNear); };
     }, []);
+
+    const egg = useEasterEggs();
 
     const onGuideAction = (a: GuideAction): void => { if (a.href) navigate(a.href); else if (a.command) runCommand(a.command); };
 
@@ -208,7 +217,7 @@ export default function App ()
     return (
         <>
             <a className="skip-link" href="#lieu">Aller aux commandes du lieu</a>
-            <Header route={route} onSettings={() => setSettingsOpen(true)} />
+            <Header route={route} onSettings={() => setSettingsOpen(true)} onDice={rollDice} />
             <main id="contenu">
                 <div className="stage-wrap" hidden={!target}>
                     <div className="stage-frame">
@@ -246,6 +255,8 @@ export default function App ()
                 <p style={{ margin: 0 }}>Choisis ce qui t’intéresse : le conservateur te propose un souvenir à restaurer et t’explique pourquoi.</p>
                 <CuratorPanel headingLevel="h3" />
             </Modal>}
+            <DiceOverlay />
+            {egg && <p className="egg dialogue pixel" role="note">{egg}</p>}
             <p className="sr-only" role="status" aria-live="polite">{live}</p>
         </>
     );

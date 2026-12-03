@@ -4,6 +4,8 @@ import { exhibitPath, wingForYear } from '@musea/shared';
 import { catalogue } from '@musea/shared/content';
 import { INTEREST_TAGS, recommend, type Recommendation } from '../api/curatorApi';
 import { useStore, store, announce } from '../state/store';
+import { learntTags } from '../ai/croupier.ts';
+import { signal } from '../state/croupierActions';
 
 /**
  * The AI curator: pick interests, get one catalogue-grounded suggestion with its reason.
@@ -12,7 +14,8 @@ import { useStore, store, announce } from '../state/store';
  */
 export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { headingLevel?: 'h2' | 'h3'; withBoost?: boolean })
 {
-    const { restored, settings, boostWing } = useStore();
+    const { restored, settings, boostWing, prefs } = useStore();
+    const learnt = learntTags(prefs, INTEREST_TAGS);
     const [tags, setTags] = useState<string[]>([]);
     const [rec, setRec] = useState<Recommendation | null>(null);
     const [seen, setSeen] = useState<string[]>([]);
@@ -22,6 +25,7 @@ export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { head
     const ask = async (again = false): Promise<void> => {
         setBusy(true);
         const exclude = again && rec ? [...seen, rec.exhibitId] : [];
+        if (again && rec) signal(rec.exhibitId, 'skip');
         try
         {
             const r = await withCoffee(async (report) => {
@@ -56,6 +60,11 @@ export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { head
                         );
                     })}
                 </div>
+                {learnt.length > 0 && (
+                    <button type="button" className="btn btn--small" style={{ marginTop: 8 }} onClick={() => { setTags(learnt); announce(`Centres d’intérêt appris : ${learnt.join(', ')}.`); }}>
+                        Utiliser ce que le Croupier a appris ({learnt.join(', ')})
+                    </button>
+                )}
             </fieldset>
             <div className="guide__actions">
                 <button type="button" className="btn btn--primary" disabled={busy} onClick={() => ask(false)}>{busy ? 'Le conservateur réfléchit…' : 'Demander une suggestion'}</button>

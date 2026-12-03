@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import type { Prefs } from '../ai/croupier.ts';
+import type { Skill, BluffRound } from '../ai/bluff.ts';
+import type { WingId } from '@musea/shared';
 
 // In-memory visit state. Nothing is written to cookies or browser storage (see R5's register):
 // a reload starts a fresh visit until R2's server-side visit API replaces this stand-in.
@@ -13,12 +16,20 @@ export interface Card {
 
 export interface SpinResult {
     operationId: string;
-    segment: number;
+    wingId: WingId;
+    /** Landing angle in degrees clockwise from the pointer, on the wheel drawn from `odds`. */
+    angle: number;
+    odds: ReadonlyArray<{ wingId: WingId; p: number }>;
     exhibitId: string;
     rarity: Rarity;
     duplicate: boolean;
+    reason: 'match' | 'surprise' | 'duplicate';
+    /** Wing whose three cards this spin completed (brelan d’aile), if any. */
+    jackpot: WingId | null;
     balance: number;
 }
+
+export type Avatar = 'voyageur' | 'pique' | 'coeur' | 'carreau' | 'trefle';
 
 export interface Settings {
     reducedEffects: boolean;
@@ -26,6 +37,7 @@ export interface Settings {
     textScale: 1 | 1.25 | 1.5;
     sound: boolean;
     guideEnabled: boolean;
+    avatar: Avatar;
 }
 
 export interface GuideAction {
@@ -63,6 +75,14 @@ export interface State {
     visitedWings: readonly string[];
     /** Wing the curator recommended: its wheel segments count double. */
     boostWing: string | null;
+    /** Croupier AI: learnt tastes and bluff skill. In memory only. */
+    prefs: Prefs;
+    skill: Skill;
+    opened: readonly string[];
+    jackpots: readonly string[];
+    bluff: { won: number; lost: number; recent: readonly string[] };
+    /** The « Vrai ou Bluff ? » table: current round, stake and last outcome. */
+    table: { round: BluffRound | null; staked: boolean; outcome: { correct: boolean; saidTrue: boolean } | null; error: string | null };
 }
 
 const prefersReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -73,14 +93,20 @@ let state: State = {
     balance: 0,
     cards: [],
     spins: {},
-    settings: { reducedEffects: prefersReduced, highContrast: prefersContrast, textScale: 1, sound: false, guideEnabled: true },
+    settings: { reducedEffects: prefersReduced, highContrast: prefersContrast, textScale: 1, sound: false, guideEnabled: true, avatar: 'voyageur' },
     guide: { message: null, seen: [] },
     tour: null,
     nearPlace: null,
     yearFilter: null,
     announcement: { text: '', seq: 0 },
     visitedWings: [],
-    boostWing: null
+    boostWing: null,
+    prefs: {},
+    skill: {},
+    opened: [],
+    jackpots: [],
+    bluff: { won: 0, lost: 0, recent: [] },
+    table: { round: null, staked: false, outcome: null, error: null }
 };
 
 const listeners = new Set<() => void>();

@@ -153,43 +153,57 @@ function casino (scene: Scene): void
     });
 }
 
-/** The Roulette du Temps wheel: each wing twice, labelled with its first year. Needs the pixel font loaded. */
-function wheel (scene: Scene): void
+/** The Roulette du Temps wheel. Slices are drawn from the real odds: each wing twice, p × 180° each. */
+export function drawWheel (scene: Scene, key: string, odds: ReadonlyArray<{ wingId: string; p: number }>): void
 {
     const S = 232;
     const R = 112;
-    makeTexture(scene, 'wheel', S, S, (ctx) => {
+    makeTexture(scene, key, S, S, (ctx) => {
         const cx = S / 2;
         const cy = S / 2;
         ellipse(ctx, cx, cy, R + 4, R + 4, '#a87850');
         ellipse(ctx, cx, cy, R + 2, R + 2, '#3a1f12');
-        for (let i = 0; i < 8; i++)
+        let at = 0;
+        for (let half = 0; half < 2; half++)
         {
-            const wing = WINGS[i % 4];
-            const a0 = ((i * 45 - 22.5 - 90) * Math.PI) / 180;
-            const a1 = ((i * 45 + 22.5 - 90) * Math.PI) / 180;
-            ctx.beginPath();
-            ctx.moveTo(cx, cy);
-            ctx.arc(cx, cy, R, a0, a1);
-            ctx.closePath();
-            ctx.fillStyle = i < 4 ? toCss(wing.accent) : shade(toCss(wing.accent), -0.35);
-            ctx.fill();
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate((i * 45 * Math.PI) / 180);
-            ctx.fillStyle = '#121016';
-            ctx.font = '8px "Press Start 2P"';
-            ctx.textAlign = 'center';
-            ctx.fillText(String(wing.from), 0, -R + 22);
-            ctx.fillText(String(wing.to), 0, -R + 34);
-            ctx.restore();
-            line(ctx, cx, cy, cx + Math.cos(a0) * R, cy + Math.sin(a0) * R, '#ffd38a');
+            for (const o of odds)
+            {
+                const wing = WINGS.find((w) => w.id === o.wingId)!;
+                const size = o.p * 180;
+                const a0 = ((at - 90) * Math.PI) / 180;
+                const a1 = ((at + size - 90) * Math.PI) / 180;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, R, a0, a1);
+                ctx.closePath();
+                ctx.fillStyle = half === 0 ? toCss(wing.accent) : shade(toCss(wing.accent), -0.35);
+                ctx.fill();
+                if (size >= 16)
+                {
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(((at + size / 2) * Math.PI) / 180);
+                    ctx.fillStyle = '#121016';
+                    ctx.font = '8px "Press Start 2P"';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(String(wing.from), 0, -R + 22);
+                    if (size >= 28) ctx.fillText(String(wing.to), 0, -R + 34);
+                    ctx.restore();
+                }
+                line(ctx, cx, cy, cx + Math.cos(a0) * R, cy + Math.sin(a0) * R, '#ffd38a');
+                at += size;
+            }
         }
         ellipse(ctx, cx, cy, 22, 22, '#a87850');
         ellipse(ctx, cx, cy, 18, 18, '#3a1f4a');
         rect(ctx, cx - 6, cy - 9, 12, 2, '#ffd38a'); rect(ctx, cx - 4, cy - 7, 8, 2, '#ffd38a'); rect(ctx, cx - 2, cy - 5, 4, 6, '#ffd38a');
         rect(ctx, cx - 4, cy + 1, 8, 2, '#ffd38a'); rect(ctx, cx - 6, cy + 3, 12, 2, '#ffd38a');
     });
+}
+
+function wheel (scene: Scene): void
+{
+    drawWheel(scene, 'wheel', WINGS.map((w) => ({ wingId: w.id, p: 0.25 })));
 }
 
 /** Wing door emblems, used on lobby doors and wall signs. */

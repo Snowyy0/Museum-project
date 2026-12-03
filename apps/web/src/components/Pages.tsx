@@ -5,6 +5,7 @@ import { useStore, store } from '../state/store';
 import { navigate } from '../router';
 import { KeysHelp } from './KeysHelp';
 import { useArtUrl } from './PlaquePanel';
+import { rollDice } from './Dice';
 
 function Page ({ title, children }: { title: string; children: React.ReactNode })
 {
@@ -101,7 +102,8 @@ function CardItem ({ exhibitId, rarity }: { exhibitId: string; rarity: string })
 
 export function CollectionsPage ()
 {
-    const { restored, cards } = useStore();
+    const { restored, cards, jackpots } = useStore();
+    const owned = new Set(cards.map((c) => c.exhibitId));
     return (
         <Page title="Collections">
             <h2>Souvenirs restaurés ({restored.length} sur {catalogue.exhibits.length})</h2>
@@ -109,6 +111,14 @@ export function CollectionsPage ()
                 ? <p>Aucun souvenir restauré pour l’instant. <a href="/ailes/2026-2035">Commencer par l’aile 2026–2035</a></p>
                 : <ul className="exhibit-list">{restored.map((id) => { const e = catalogue.byId.get(id)!; return <li key={id}><a href={exhibitPath(id)}>{e.title}</a><span className="meta">{e.year} · {ROOM_LABELS[e.room]}</span></li>; })}</ul>}
             <h2>Cartes de la Roulette du Temps ({cards.length})</h2>
+            <p>Réunis les trois cartes d’une aile pour un brelan (jackpot d’un jeton).</p>
+            <ul>
+                {WINGS.map((w) => {
+                    const inWing = exhibitsInWing(catalogue, w.id);
+                    const have = inWing.filter((e) => owned.has(e.id)).length;
+                    return <li key={w.id}>Aile {w.from}–{w.to} : {have} / {inWing.length} carte(s){jackpots.includes(w.id) ? ' · brelan réuni' : ''}</li>;
+                })}
+            </ul>
             {cards.length === 0
                 ? <p>Pas encore de carte. <a href="/roulette">Aller au Salon des Probabilités</a></p>
                 : <ul className="cards">{cards.map((c) => <CardItem key={c.operationId} exhibitId={c.exhibitId} rarity={c.rarity} />)}</ul>}
@@ -141,8 +151,9 @@ export function NotFoundPage ()
 {
     return (
         <Page title="Mauvaise pioche !">
-            <p>La roue s’est arrêtée sur une case vide : cette salle n’existe pas, ou elle s’est effacée de nos mémoires.</p>
-            <p><a className="btn btn--primary" href="/">Retour au hall</a> <a className="btn" href="/expositions">Voir toutes les expositions</a></p>
+            <p>La roue s’est arrêtée sur le zéro : la banque garde la mise, et cette salle n’existe pas, ou elle s’est effacée de nos mémoires.</p>
+            <p aria-hidden="true" style={{ fontSize: '2.5rem', fontWeight: 700, color: 'var(--color-amber)', margin: 0 }}>4 ♣ 0 ♦ 4</p>
+            <p><a className="btn btn--primary" href="/">Retour au hall</a> <a className="btn" href="/expositions">Voir toutes les expositions</a> <button type="button" className="btn" onClick={rollDice}>Tenter un coup de dés</button></p>
         </Page>
     );
 }

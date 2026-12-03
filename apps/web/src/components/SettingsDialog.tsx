@@ -2,6 +2,7 @@ import { Modal } from './Modal';
 import { KeysHelp } from './KeysHelp';
 import { useStore, updateSettings, announce, type Settings } from '../state/store';
 import { t } from '../guide';
+import { AvatarPicker } from './RoulettePanel';
 
 function Toggle ({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string })
 {
@@ -42,6 +43,7 @@ export function SettingsDialog ({ onClose, onHall, scene }: { onClose: () => voi
                     <option value={1.5}>Très grande (150 %)</option>
                 </select>
             </div>
+            <AvatarPicker />
             <h3 className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>Commandes clavier</h3>
             <KeysHelp scene={scene} />
         </Modal>
