@@ -1,0 +1,30 @@
+{
+  "name": "@musea/web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "MUSEA 2046 visitor app: React shell around an isometric Phaser museum. Based on phaserjs/template-react-ts (MIT).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/press-start-2p": "^5.1.0",
+    "@musea/shared": "*",
+    "litha-coffee-loader": "*",
+    "phaser": "4.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "terser": "^5.28.1",
+    "typescript": "~5.7.2",
+    "vite": "^6.3.1"
+  }
+}
