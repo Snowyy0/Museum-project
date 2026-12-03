@@ -58,6 +58,18 @@ For each text pair, test contrast on the actual opaque panel. Target at least 4.
 
 At wide widths, keep the four doors on one horizontal line with MUSEA at the centre of the composition. When labels no longer fit, move the guide above a two-column door grid. At 480 CSS px and below, stack signed doors as full-width links and place the tour action near the top. Let the header wrap. Provide at least 44 × 44 CSS px activation areas. Scenery can crop. All controls, descriptions and statuses must reflow, including at 320 CSS px and 200% zoom.
 
+## Pingu game controls and feedback
+
+The game is a web overlay in the museum. Keep game controls in a responsive container, and size the play area from its available space. Keep pause, score and exit controls inside the visual safe area as the window resizes or changes orientation. Crop or rearrange scenery before shrinking controls or French copy. Read game state from explicit events such as `jumped`, `landed`, `platform_hit` and `memory_collected`. Set initial score and state once when opening, then update the HUD on those events.
+
+Model the play view, pause panel and exit confirmation as a stack. Opening the game focuses its first action. Pause and confirmation panels receive focus and contain keyboard or gamepad navigation while open. Closing a panel restores focus to the previous control. The pause panel stays responsive while play is stopped. Mouse input may move focus, but it never leaves the open screen without a selection. Give focus a visible outline distinct from hover and provide directional key, touch and gamepad controls alongside pointer input.
+
+Bundle event feedback behind one `feedback(event)` entry point. Use a small eased scale pop for a collectible and brief dust or a gentle visual bounce on landing. Reserve the strongest response for finishing a game round. Do not shake the page or distort the exhibition layout. Feedback must not move a platform's collision geometry, delay navigation or prevent inputs. Mute audio by default.
+
+Offer « Réduire les effets », « Réduire les flashs » and a shake strength setting from 0 to 100%. Avoid large flashes, and never exceed three per second. If reduced effects are enabled, replace movement and flash with a persistent label or tint while keeping score and rewards unchanged. Ensure every animation returns to its starting size and position, including when events overlap.
+
 ## Screen checks
 
 Follow [V1–V5](PRD.md) with the imagery hidden, then with just the keyboard. A tester should still find all four wings, select 2032, restore the sample exhibit once, read the progress count and return to the initiating entry. Repeat with reduced effects and high contrast. Inspect a narrow layout with the longest French door and an empty year. R3 records the observed result and approves the final tokens after testing the implemented UI.
+
+For the game screen, verify focus on open, pause, confirmation, and close. Review at 1280×720, 2560×1080, and 1080×2340 where practical. Repeat the same landing and pickup with reduced effects enabled. Confirm the score is event-driven and that overlapping feedback ends at rest. Physical gamepad coverage remains a team playtest after the game implementation exists.
