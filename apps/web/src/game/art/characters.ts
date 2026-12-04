@@ -1,4 +1,5 @@
 import type { Scene } from 'phaser';
+import type { MascotMood } from '@musea/shared/receptionist';
 import { makeTexture, rect, px, type Ctx } from './canvas';
 
 // Original characters: the time-travelling visitor and MUSEA, the holographic guide.
@@ -127,65 +128,180 @@ export function makeCharacters (scene: Scene): void
     makeMusea(scene);
 }
 
-/** MUSEA: an original holographic curator with an hourglass emblem. Two frames: welcome and wave. */
+type MuseaPose = 'idle' | 'wave' | 'talk0' | 'talk1' | 'think' | 'celebrate';
+const MUSEA_POSES: readonly MuseaPose[] = ['idle', 'wave', 'talk0', 'talk1', 'think', 'celebrate'];
+
+/** MUSEA: an original holographic receptionist with an hourglass emblem and six expressive poses. */
 function makeMusea (scene: Scene): void
 {
     const W = 26;
     const H = 44;
-    makeTexture(scene, 'musea', W * 2, H, (ctx) => {
-        drawMusea(ctx);
-        drawMusea(ctx, W, true);
+    const totalW = W * MUSEA_POSES.length;
+    makeTexture(scene, 'musea', totalW, H, (ctx) => {
+        MUSEA_POSES.forEach((pose, idx) => drawMusea(ctx, idx * W, pose));
         // Hologram scanlines and fade towards the projector.
-        const img = ctx.getImageData(0, 0, W * 2, H);
+        const img = ctx.getImageData(0, 0, totalW, H);
         for (let y = 0; y < H; y++)
         {
             const fade = y > 30 ? 1 - (y - 30) / 18 : 1;
             const line = y % 2 === 1 ? 0.62 : 0.92;
-            for (let x = 0; x < W * 2; x++)
+            for (let x = 0; x < totalW; x++)
             {
-                const i = (y * W * 2 + x) * 4 + 3;
+                const i = (y * totalW + x) * 4 + 3;
                 img.data[i] = Math.round(img.data[i] * line * fade);
             }
         }
         ctx.putImageData(img, 0, 0);
     });
     const tex = scene.textures.get('musea');
-    tex.add('0', 0, 0, 0, W, H);
-    tex.add('1', 0, W, 0, W, H);
+    MUSEA_POSES.forEach((_pose, idx) => tex.add(String(idx), 0, idx * W, 0, W, H));
     scene.anims.create({ key: 'musea-idle', frames: [{ key: 'musea', frame: '0' }], frameRate: 1, repeat: -1 });
-    scene.anims.create({ key: 'musea-talk', frames: [{ key: 'musea', frame: '0' }, { key: 'musea', frame: '1' }], frameRate: 3, repeat: -1 });
+    scene.anims.create({ key: 'musea-wave', frames: [{ key: 'musea', frame: '0' }, { key: 'musea', frame: '1' }], frameRate: 3, repeat: -1 });
+    scene.anims.create({ key: 'musea-talk', frames: [{ key: 'musea', frame: '2' }, { key: 'musea', frame: '3' }], frameRate: 5, repeat: -1 });
+    scene.anims.create({ key: 'musea-think', frames: [{ key: 'musea', frame: '4' }, { key: 'musea', frame: '0' }], frameRate: 2, repeat: -1 });
+    scene.anims.create({ key: 'musea-curious', frames: [{ key: 'musea', frame: '4' }], frameRate: 1, repeat: -1 });
+    scene.anims.create({ key: 'musea-celebrate', frames: [{ key: 'musea', frame: '5' }, { key: 'musea', frame: '1' }], frameRate: 4, repeat: -1 });
 }
 
-function drawMusea (ctx: Ctx, o = 0, waving = false): void
+function drawMusea (ctx: Ctx, o = 0, pose: MuseaPose = 'idle'): void
 {
     const c1 = '#78f2eb';
     const c2 = '#3fc9d6';
     const c3 = '#1f8fa8';
     const hi = '#e8fffd';
-    rect(ctx, o + 11, 0, 4, 3, c2); rect(ctx, o + 12, 0, 2, 1, hi);
-    rect(ctx, o + 8, 3, 10, 9, c2);
-    rect(ctx, o + 9, 4, 8, 7, c1);
-    rect(ctx, o + 8, 3, 10, 2, c3);
-    rect(ctx, o + 7, 4, 2, 9, c3); rect(ctx, o + 17, 4, 2, 9, c3);
-    rect(ctx, o + 10, 7, 1, 1, hi); rect(ctx, o + 15, 7, 1, 1, hi);
-    rect(ctx, o + 11, 9, 4, 1, c2);
+    const gold = '#ffd38a';
+    const headShift = pose === 'celebrate' ? -1 : 0;
+
+    // Crown / antenna crest
+    rect(ctx, o + 11, 0, 4, 3, c2);
+    rect(ctx, o + 12, 0, 2, 1, pose === 'celebrate' ? gold : hi);
+
+    // Head & holographic bob hair
+    rect(ctx, o + 8, 3 + headShift, 10, 9, c2);
+    rect(ctx, o + 9, 4 + headShift, 8, 7, c1);
+    rect(ctx, o + 8, 3 + headShift, 10, 2, c3);
+    rect(ctx, o + 7, 4 + headShift, 2, 9, c3);
+    rect(ctx, o + 17, 4 + headShift, 2, 9, c3);
+
+    // Expressive eyes
+    if (pose === 'celebrate')
+    {
+        rect(ctx, o + 10, 6 + headShift, 2, 1, hi);
+        rect(ctx, o + 14, 6 + headShift, 2, 1, hi);
+        px(ctx, o + 9, 7 + headShift, hi);
+        px(ctx, o + 16, 7 + headShift, hi);
+    }
+    else if (pose === 'think')
+    {
+        rect(ctx, o + 11, 6 + headShift, 1, 1, hi);
+        rect(ctx, o + 15, 6 + headShift, 1, 1, hi);
+        // Floating thought dots above crown
+        px(ctx, o + 19, 2, hi);
+        px(ctx, o + 21, 1, c1);
+        px(ctx, o + 23, 2, gold);
+    }
+    else
+    {
+        rect(ctx, o + 10, 7 + headShift, 1, 1, hi);
+        rect(ctx, o + 15, 7 + headShift, 1, 1, hi);
+    }
+
+    // Expressive mouth
+    if (pose === 'talk0')
+    {
+        rect(ctx, o + 11, 9 + headShift, 4, 2, c3);
+        rect(ctx, o + 12, 9 + headShift, 2, 1, hi);
+    }
+    else if (pose === 'talk1' || pose === 'celebrate')
+    {
+        rect(ctx, o + 11, 9 + headShift, 4, 1, c3);
+        px(ctx, o + 10, 8 + headShift, c3);
+        px(ctx, o + 15, 8 + headShift, c3);
+    }
+    else if (pose === 'think')
+    {
+        rect(ctx, o + 12, 9 + headShift, 2, 1, c3);
+    }
+    else
+    {
+        rect(ctx, o + 11, 9 + headShift, 4, 1, c2);
+    }
+
+    // Neck & torso with hourglass emblem
     rect(ctx, o + 12, 12, 2, 1, c2);
     rect(ctx, o + 8, 13, 10, 10, c2);
     rect(ctx, o + 9, 13, 8, 2, c1);
-    rect(ctx, o + 11, 16, 4, 1, hi); rect(ctx, o + 12, 17, 2, 2, hi); rect(ctx, o + 11, 19, 4, 1, hi);
-    rect(ctx, o + 6, 14, 2, 8, c3); rect(ctx, o + 6, 22, 2, 1, c1);
-    if (!waving) { rect(ctx, o + 18, 15, 5, 2, c3); rect(ctx, o + 23, 14, 2, 3, c1); }
-    else { rect(ctx, o + 18, 11, 2, 6, c3); rect(ctx, o + 19, 8, 2, 3, c1); }
+    const emblem = pose === 'celebrate' ? gold : hi;
+    rect(ctx, o + 11, 16, 4, 1, emblem);
+    rect(ctx, o + 12, 17, 2, 2, emblem);
+    rect(ctx, o + 11, 19, 4, 1, emblem);
+
+    // Left arm
+    if (pose === 'celebrate')
+    {
+        rect(ctx, o + 6, 10, 2, 6, c3);
+        rect(ctx, o + 5, 7, 2, 3, c1);
+        px(ctx, o + 4, 5, gold);
+    }
+    else if (pose === 'think')
+    {
+        rect(ctx, o + 6, 14, 2, 5, c3);
+        rect(ctx, o + 8, 12, 3, 2, c1);
+    }
+    else if (pose === 'talk1')
+    {
+        rect(ctx, o + 5, 14, 3, 2, c3);
+        rect(ctx, o + 3, 13, 2, 3, c1);
+    }
+    else
+    {
+        rect(ctx, o + 6, 14, 2, 8, c3);
+        rect(ctx, o + 6, 22, 2, 1, c1);
+    }
+
+    // Right arm
+    if (pose === 'wave' || pose === 'celebrate')
+    {
+        rect(ctx, o + 18, 11, 2, 6, c3);
+        rect(ctx, o + 19, 8, 2, 3, c1);
+        if (pose === 'celebrate') px(ctx, o + 21, 5, gold);
+    }
+    else if (pose === 'talk0')
+    {
+        rect(ctx, o + 18, 13, 4, 2, c3);
+        rect(ctx, o + 22, 11, 2, 3, c1);
+    }
+    else if (pose === 'think')
+    {
+        rect(ctx, o + 18, 14, 2, 7, c3);
+        rect(ctx, o + 18, 21, 2, 1, c1);
+    }
+    else
+    {
+        rect(ctx, o + 18, 15, 5, 2, c3);
+        rect(ctx, o + 23, 14, 2, 3, c1);
+    }
+
+    // Holographic skirt
     const skirt = [[7, 23, 12], [6, 27, 14], [5, 31, 16], [4, 35, 18], [3, 39, 20]];
     skirt.forEach(([x, y, w], i) => { rect(ctx, o + x, y, w, 4, i % 2 ? c3 : c2); rect(ctx, o + x + 2, y, 2, 4, c1); });
 }
 
+const MOOD_TO_POSE: Record<MascotMood, MuseaPose> = {
+    idle: 'idle',
+    wave: 'wave',
+    talk: 'talk0',
+    think: 'think',
+    curious: 'think',
+    celebrate: 'celebrate'
+};
 
-let portrait: string | undefined;
+const portraits = new Map<MascotMood, string>();
 
-export function getMuseaPortrait (): string | undefined
+export function getMuseaMoodPortrait (mood: MascotMood = 'wave'): string | undefined
 {
-    if (portrait) return portrait;
+    const cached = portraits.get(mood);
+    if (cached) return cached;
     try
     {
         const canvas = document.createElement('canvas');
@@ -193,9 +309,15 @@ export function getMuseaPortrait (): string | undefined
         canvas.height = 44;
         const ctx = canvas.getContext('2d');
         if (!ctx) return undefined;
-        drawMusea(ctx, 0, true);
-        portrait = canvas.toDataURL();
-        return portrait;
+        drawMusea(ctx, 0, MOOD_TO_POSE[mood]);
+        const url = canvas.toDataURL();
+        portraits.set(mood, url);
+        return url;
     }
     catch { return undefined; }
+}
+
+export function getMuseaPortrait (): string | undefined
+{
+    return getMuseaMoodPortrait('wave');
 }

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { MascotMood } from '@musea/shared/receptionist';
 
 // In-memory UI state. The optional visit API hydrates the server-owned snapshot.
 
@@ -61,6 +62,8 @@ export interface State {
     visitedWings: readonly string[];
     /** Wing the curator recommended: its memories get twice the roulette numbers (src/casino). */
     boostWing: string | null;
+    /** Transient expressive mood for MUSEA's hologram sprite and receptionist portrait. */
+    mascotMood: MascotMood;
 }
 
 const prefersReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,7 +98,8 @@ let state: State = {
     yearFilter: null,
     announcement: { text: '', seq: 0 },
     visitedWings: [],
-    boostWing: null
+    boostWing: null,
+    mascotMood: 'idle'
 };
 
 const listeners = new Set<() => void>();
@@ -163,4 +167,23 @@ export function dismissGuide (): void
 export function silenceGuide (): void
 {
     updateSettings({ guideEnabled: false });
+}
+
+let moodTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function setMascotMood (mood: MascotMood, autoResetMs?: number): void
+{
+    if (moodTimer !== null)
+    {
+        clearTimeout(moodTimer);
+        moodTimer = null;
+    }
+    store.set({ mascotMood: mood });
+    if (autoResetMs && autoResetMs > 0)
+    {
+        moodTimer = setTimeout(() => {
+            moodTimer = null;
+            if (store.get().mascotMood === mood) store.set({ mascotMood: 'idle' });
+        }, autoResetMs);
+    }
 }

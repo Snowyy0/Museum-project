@@ -1,7 +1,7 @@
 import { WINGS, exhibitsInWing, exhibitPath, wingForYear, type WingId } from '@musea/shared';
 import { catalogue } from '@musea/shared/content';
 import messages from '../../../content/guide.fr.json';
-import { store, sayGuide, type GuideMessage } from './state/store';
+import { store, sayGuide, setMascotMood, type GuideMessage } from './state/store';
 
 // MUSEA's contextual voice: it notices where the visitor is and what they did, offers one useful
 // next action, and stays silent once « Masquer le guide » is chosen.
@@ -23,6 +23,7 @@ function firstUnrestored (wingId: WingId): string | undefined
 
 export function guideWelcome (): void
 {
+    setMascotMood('wave', 4000);
     sayGuide({ id: 'welcome', text: t('welcome'), action: { label: t('welcomeAction'), command: 'start-tour' } }, { once: true, unsolicited: true });
 }
 
@@ -30,6 +31,7 @@ export function guideWingEnter (wingId: WingId): void
 {
     const next = firstUnrestored(wingId) ?? exhibitsInWing(catalogue, wingId)[0]?.id;
     const ex = next ? catalogue.byId.get(next) : undefined;
+    setMascotMood('wave', 3000);
     sayGuide({
         id: `wing-${wingId}`,
         text: ex ? t('wingEnter') : 'Cette aile n’a pas encore de souvenir à visiter.',
@@ -39,11 +41,13 @@ export function guideWingEnter (wingId: WingId): void
 
 export function guideEmptyYear (year: number): void
 {
+    setMascotMood('curious', 4000);
     sayGuide({ id: `empty-${year}`, text: t('emptyYear', { year }), action: { label: t('emptyYearAction'), command: 'all-years' } });
 }
 
 export function guideAfterRestore (exhibitId: string): void
 {
+    setMascotMood('celebrate', 4500);
     const s = store.get();
     if (s.restored.length === total) { sayGuide({ id: 'all-done', text: t('allDone', { total }) }, { once: true }); return; }
     const exhibit = catalogue.byId.get(exhibitId);
@@ -74,22 +78,31 @@ export function guideIdle (wingId: WingId | null): void
 {
     const restored = store.get().restored;
     const id = wingId ? firstUnrestored(wingId) : nextUnrestored(restored)?.id;
-    if (id) sayGuide({
-        id: 'idle',
-        text: 'Besoin d’un point de départ ? Je peux t’ouvrir une plaque à restaurer.',
-        action: { label: 'Ouvrir une plaque', href: exhibitPath(id) }
-    }, { once: true, unsolicited: true });
+    if (id)
+    {
+        setMascotMood('wave', 3500);
+        sayGuide({
+            id: 'idle',
+            text: 'Besoin d’un point de départ ? Je peux t’ouvrir une plaque à restaurer.',
+            action: { label: 'Ouvrir une plaque', href: exhibitPath(id) }
+        }, { once: true, unsolicited: true });
+    }
 }
 
 export function guideNoToken (): void
 {
     const next = nextUnrestored(store.get().restored);
-    if (next) sayGuide({ id: 'no-token', text: t('noToken'), action: { label: t('noTokenAction'), href: exhibitPath(next.id) } });
+    if (next)
+    {
+        setMascotMood('curious', 3500);
+        sayGuide({ id: 'no-token', text: t('noToken'), action: { label: t('noTokenAction'), href: exhibitPath(next.id) } });
+    }
 }
 
 /** Explicit « Parler à MUSEA »: always answers, with the most useful next step for where you are. */
 export function guideTalk (wingId: WingId | null): void
 {
+    setMascotMood('talk', 3500);
     const s = store.get();
     let msg: Omit<GuideMessage, 'seq'>;
     const remainingHere = wingId ? exhibitsInWing(catalogue, wingId).filter((e) => !s.restored.includes(e.id)) : [];
