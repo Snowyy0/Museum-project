@@ -1,0 +1,22 @@
+{
+  "welcome": "Bienvenue, voyageuse ou voyageur du temps ! Tes souvenirs de 2046 s’effacent déjà. Franchis une porte, lis une plaque et restaure ce qui revient.",
+  "welcomeAction": "Commencer la visite",
+  "wingEnter": "Aile {range}, « {title} ». {question}",
+  "wingEnterAction": "Lire « {exhibit} »",
+  "emptyYear": "Aucun souvenir pour {year}. Veux-tu explorer toute l’aile ?",
+  "emptyYearAction": "Voir toute l’aile",
+  "firstRestore": "Un souvenir revient ! Tu gagnes ton premier jeton Mémoire. Au Salon des Probabilités, il peut te révéler une carte surprise.",
+  "firstRestoreAction": "Aller au Salon des Probabilités",
+  "wingDone": "Toute l’aile {range} est restaurée. L’aile {next} t’attend.",
+  "wingDoneAction": "Aller à l’aile {next}",
+  "allDone": "Les {total} souvenirs sont revenus. Le musée est de nouveau entier, grâce à toi.",
+  "noToken": "Il te faut un jeton Mémoire pour lancer la roue. Restaure un souvenir dans une aile pour en gagner un.",
+  "noTokenAction": "Aller à l’aile {range}",
+  "talkStart": "Je suis MUSEA. Commence par l’aile 2026–2035 : « {exhibit} » s’y efface en premier.",
+  "talkTokens": "Tu as {balance} jeton(s) Mémoire. La Roulette du Temps peut te révéler une carte.",
+  "talkWing": "Il reste {left} vitrine(s) à restaurer dans cette aile. Je te conseille « {exhibit} ».",
+  "talkNext": "Tu as restauré {restored} souvenir(s) sur {total}. Il en reste dans l’aile {range}.",
+  "talkDone": "Tout est restauré. Tu peux relire une plaque ou tenter la roulette.",
+  "silenced": "Guide masqué. Rouvre-le depuis les réglages ou avec la touche G.",
+  "unsilenced": "MUSEA est de retour."
+}

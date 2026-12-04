@@ -31,6 +31,16 @@ Use the existing platform or an installed dependency before adding another. R2 r
 
 ## Review and verified commands
 
-There is no application manifest or formatter, lint, type-check or test command in this design package. R2 records the actual scripts here when the app skeleton lands. Use the [architecture contracts](ARCHITECTURE.md) and the [journey checks](PRD.md) to decide what each change must prove.
+The app skeleton uses npm workspaces (`apps/web`, `packages/shared`, `packages/litha-coffee-loader`). Commands verified on Node 22:
+
+| Command (repo root) | What it proves |
+| --- | --- |
+| `npm install` | Installs every workspace from the committed lockfile, then builds the loader package (`prepare`) so a fresh clone runs straight away |
+| `npm run dev` | Vite dev server on port 8080 with SPA routes such as `/objets/banc-des-graines` |
+| `npm run typecheck` | Builds the loader package, then strict TypeScript across web, shared and the loader |
+| `npm run check:content` | Validates `content/*.json` and the wing boundaries 2005/2006, 2015/2016, 2025/2026, 2035/2036, 2046/2047 |
+| `npm run build` | Builds the loader package, type-checks and bundles the web app into `apps/web/dist` |
+
+No formatter, lint or automated browser suite is committed yet. R2 owns adding them. Use the [architecture contracts](ARCHITECTURE.md) and the [journey checks](PRD.md) to decide what each change must prove.
 
 For a restoration change, test a retry after a lost response and two concurrent writes for one exhibit. For a layout change, test a narrow viewport, 200% text zoom, keyboard focus and the game’s platform geometry. For any new data flow, compare the browser’s observed network and storage activity with the register before merge.
