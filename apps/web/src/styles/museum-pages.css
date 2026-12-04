@@ -5,11 +5,6 @@ main:has(.museum-page) { max-width: none; padding: 0; }
     --gallery-gold: #edb564;
     --gallery-ink: #26180f;
     --gallery-paper: #f1d2a0;
-    --gallery-cut: polygon(10px 0, calc(100% - 10px) 0, calc(100% - 10px) 4px, calc(100% - 4px) 4px,
-        calc(100% - 4px) 10px, 100% 10px, 100% calc(100% - 10px), calc(100% - 4px) calc(100% - 10px),
-        calc(100% - 4px) calc(100% - 4px), calc(100% - 10px) calc(100% - 4px), calc(100% - 10px) 100%,
-        10px 100%, 10px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 10px),
-        0 calc(100% - 10px), 0 10px, 4px 10px, 4px 4px, 10px 4px);
     min-height: calc(100svh - 60px);
     background-color: #241510;
     background-image: linear-gradient(180deg, rgb(24 13 12 / .12) 0, rgb(24 13 12 / .25) 480px, #241510 1120px), url('/museum/gallery.webp');
@@ -34,7 +29,11 @@ main:has(.museum-page) { max-width: none; padding: 0; }
 }
 .museum-frame::before, .museum-frame::after {
     content: ''; position: absolute; z-index: -1; pointer-events: none;
-    clip-path: var(--gallery-cut);
+    clip-path: polygon(10px 0, calc(100% - 10px) 0, calc(100% - 10px) 4px, calc(100% - 4px) 4px,
+        calc(100% - 4px) 10px, 100% 10px, 100% calc(100% - 10px), calc(100% - 4px) calc(100% - 10px),
+        calc(100% - 4px) calc(100% - 4px), calc(100% - 10px) calc(100% - 4px), calc(100% - 10px) 100%,
+        10px 100%, 10px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 10px),
+        0 calc(100% - 10px), 0 10px, 4px 10px, 4px 4px, 10px 4px);
 }
 .museum-frame::before {
     inset: 0;

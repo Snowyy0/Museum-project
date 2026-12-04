@@ -294,11 +294,8 @@ a:not(.btn):not(.site-nav a):not(.brand):not(.skip-link):not(:where(.museum-disp
 .skip-link { align-content: center; }
 .gallery-controls { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
 .gallery-controls { margin-block: var(--space-3); }
-.flush, .settings-heading { margin: 0; }
-.settings-heading, .section-label { font-size: .75rem; }
-.settings-list { grid-template-columns: 1fr; }
-.settings-toggle { text-align: start; gap: var(--space-2); }
-.settings-list .settings-toggle { justify-content: space-between; }
+.flush { margin: 0; }
+.section-label { font-size: .75rem; }
 .small-copy, .plaque__credits { font-size: .9rem; }
 .plaque__credits { color: var(--color-muted); }
 .plaque__tags { padding: 0; list-style: none; }
@@ -317,3 +314,887 @@ a:not(.btn):not(.site-nav a):not(.brand):not(.skip-link):not(:where(.museum-disp
 :root[data-text-size='large'] .panel h2,
 :root[data-text-size='large'] .modal__head h2,
 :root[data-text-size='large'] .page h1 { overflow-wrap: anywhere; }
+
+/* Retro 2006 Beige CRT PC & Late-2000s Desktop D-Studio IDE Modal */
+dialog.modal.retro-pc-dialog {
+    width: min(96vw, 1140px);
+    max-width: 1140px;
+    max-height: 94vh;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+}
+.retro-pc-bezel {
+    background: linear-gradient(160deg, #e5decb 0%, #cfc6b0 60%, #b5ab94 100%);
+    border: 3px solid #6e6656;
+    box-shadow: inset 3px 3px 0 #f5f0e3, inset -3px -3px 0 #8f8673, 0 18px 44px rgba(0, 0, 0, 0.72);
+    padding: 12px 14px 10px;
+    border-radius: 10px;
+    color: #161616;
+}
+.retro-pc-screen {
+    background: #1f2730;
+    border: 5px solid #4d473c;
+    box-shadow: inset 0 0 0 2px #14181e;
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+}
+.retro-pc-screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px);
+}
+:root[data-effects='reduced'] .retro-pc-screen::after {
+    display: none;
+}
+.retro-pc-desktop {
+    background: linear-gradient(180deg, #3a6ea5 0%, #265282 100%);
+    padding: 10px 10px 0;
+    display: grid;
+    gap: 8px;
+}
+.retro-win {
+    background: #d4d0c8;
+    color: #111111;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+}
+.retro-win__titlebar {
+    background: linear-gradient(90deg, #0a246a 0%, #2e66b8 65%, #7ba8e0 100%);
+    color: #ffffff;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+.retro-win__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.retro-win__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    background: #b81d38;
+    color: #ffffff;
+    border: 1px solid #ffffff;
+    font-family: monospace;
+    font-weight: 800;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+}
+.retro-win__controls {
+    display: flex;
+    gap: 4px;
+}
+.retro-win__ctrl {
+    min-inline-size: 30px;
+    min-block-size: 26px;
+    padding: 0 8px;
+    background: #d4d0c8;
+    color: #111111;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+}
+.retro-btn {
+    min-block-size: 32px;
+    padding: 4px 11px;
+    background: #d4d0c8;
+    color: #111111;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+    text-align: left;
+}
+.retro-btn:hover:not(:disabled) {
+    background: #e2dfd8;
+}
+.retro-btn:active:not(:disabled) {
+    border-top: 2px solid #404040;
+    border-left: 2px solid #404040;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+}
+.retro-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+.retro-btn:focus-visible,
+.retro-win__ctrl:focus-visible,
+.retro-pc-powerbtn:focus-visible,
+.retro-ide__ch-btn:focus-visible {
+    outline: 3px solid #0a246a;
+    outline-offset: 2px;
+}
+.retro-btn--primary {
+    background: #0a246a;
+    color: #ffffff;
+    border-top-color: #6b93e0;
+    border-left-color: #6b93e0;
+    border-right-color: #051238;
+    border-bottom-color: #051238;
+}
+.retro-btn--primary:hover:not(:disabled) {
+    background: #143a99;
+}
+.retro-ide__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px;
+    background: #d4d0c8;
+    border-bottom: 1px solid #808080;
+}
+.retro-ide__tabs {
+    display: flex;
+    gap: 6px;
+}
+.retro-ide__tab.is-active {
+    background: #ece9d8;
+    color: #0a246a;
+    border-top: 2px solid #404040;
+    border-left: 2px solid #404040;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+}
+.retro-ide__engine {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    background: #ece9d8;
+    color: #3a3a3a;
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
+}
+.retro-ide__engine.is-ready {
+    background: #dcfce7;
+    color: #14532d;
+}
+.retro-ide__engine.is-error {
+    background: #fee2e2;
+    color: #7f1d1d;
+}
+.retro-ide__grid {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    background: #ece9d8;
+    height: min(560px, 64vh);
+    min-height: 410px;
+}
+.retro-ide__sidebar {
+    border-right: 2px solid #808080;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    background: #e4e0d2;
+}
+.retro-ide__challenge-list {
+    display: grid;
+    gap: 4px;
+}
+.retro-ide__ch-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 5px 8px;
+    background: #f8f6f0;
+    color: #161616;
+    border-top: 1px solid #ffffff;
+    border-left: 1px solid #ffffff;
+    border-right: 1px solid #808080;
+    border-bottom: 1px solid #808080;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+.retro-ide__ch-btn:hover {
+    background: #ffffff;
+}
+.retro-ide__ch-btn.is-current {
+    background: #0a246a;
+    color: #ffffff;
+    border-color: #051238;
+}
+.retro-ide__ch-status {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    background: #d4d0c8;
+    color: #111111;
+    font-family: monospace;
+    font-size: 0.76rem;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+.retro-ide__ch-btn.is-done .retro-ide__ch-status {
+    background: #16a34a;
+    color: #ffffff;
+}
+.retro-ide__ch-btn.is-current .retro-ide__ch-status {
+    background: #ffd38a;
+    color: #111111;
+}
+.retro-ide__ch-btn.is-current.is-done .retro-ide__ch-status {
+    background: #22c55e;
+    color: #052e16;
+}
+.retro-ide__ch-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.retro-ide__brief,
+.retro-ide__sandbox-panel {
+    background: #ffffff;
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    padding: 9px 10px;
+    display: grid;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: #1a1a1a;
+}
+.retro-ide__brief-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+}
+.retro-ide__concept {
+    background: #e6eefc;
+    color: #0a246a;
+    border: 1px solid #9ab5e6;
+    padding: 1px 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.retro-ide__all-done {
+    background: #16a34a;
+    color: #ffffff;
+    padding: 1px 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.retro-ide__brief-title {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #0a246a;
+}
+.retro-ide__brief-text {
+    margin: 0;
+    line-height: 1.4;
+}
+.retro-ide__expected {
+    display: grid;
+    gap: 3px;
+}
+.retro-ide__expected-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #444444;
+}
+.retro-ide__expected pre {
+    margin: 0;
+    padding: 5px 7px;
+    background: #141923;
+    color: #78f2eb;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.76rem;
+    overflow-x: auto;
+}
+.retro-ide__hint {
+    background: #fef9c3;
+    border: 1px solid #ca8a04;
+    padding: 7px 8px;
+    display: grid;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: #422006;
+}
+.retro-ide__hint p {
+    margin: 0;
+    line-height: 1.38;
+}
+.retro-ide__mini-btn {
+    min-block-size: 26px;
+    padding: 2px 8px;
+    font-size: 0.76rem;
+    justify-self: start;
+}
+.retro-ide__presets {
+    display: grid;
+    gap: 5px;
+}
+.retro-ide__preset-btn {
+    min-block-size: 28px;
+    padding: 3px 8px;
+    font-size: 0.78rem;
+}
+.retro-ide__cheatsheet ul {
+    margin: 4px 0 0;
+    padding-left: 16px;
+    display: grid;
+    gap: 3px;
+    font-size: 0.76rem;
+}
+.retro-ide__cheatsheet code {
+    background: #eef2f7;
+    padding: 0 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #0a246a;
+}
+.retro-ide__workspace {
+    display: grid;
+    grid-template-rows: auto 1fr minmax(145px, 34%);
+    min-width: 0;
+    min-height: 0;
+}
+.retro-ide__editor-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    background: #dedad0;
+    border-bottom: 1px solid #808080;
+}
+.retro-ide__filename {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 800;
+    font-size: 0.82rem;
+    color: #111111;
+    padding: 2px 7px;
+    background: #ffffff;
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
+}
+.retro-ide__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.retro-ide__act-btn,
+.retro-ide__run-btn {
+    min-block-size: 30px;
+    padding: 3px 10px;
+    font-size: 0.8rem;
+}
+.retro-ide__editor-box {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    min-height: 0;
+    background: #11161f;
+    border-bottom: 2px solid #808080;
+    overflow: hidden;
+}
+.retro-ide__gutter {
+    background: #18202c;
+    color: #6b7d94;
+    border-right: 1px solid #2b384a;
+    padding: 10px 6px 10px 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.84rem;
+    line-height: 1.48;
+    text-align: right;
+    overflow: hidden;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+}
+.retro-ide__gutter .is-error {
+    background: #991b1b;
+    color: #ffffff;
+    border-radius: 2px;
+    padding: 0 3px;
+}
+.retro-ide__textarea {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 10px 12px;
+    border: 0;
+    resize: none;
+    background: #11161f;
+    color: #f1f5f9;
+    caret-color: #78f2eb;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.84rem;
+    line-height: 1.48;
+    tab-size: 4;
+    overflow: auto;
+}
+.retro-ide__textarea:focus-visible {
+    outline: 2px solid #78f2eb;
+    outline-offset: -2px;
+}
+.retro-ide__console {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: #0c1017;
+    color: #d8f8e8;
+}
+.retro-ide__console-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+    background: #232c3b;
+    color: #cbd5e1;
+    font-size: 0.76rem;
+    font-weight: 700;
+    border-bottom: 1px solid #364357;
+}
+.retro-ide__console-meta {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #78f2eb;
+}
+.retro-ide__banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+}
+.retro-ide__banner.is-pass {
+    background: #14532d;
+    color: #dcfce7;
+    border-bottom: 1px solid #22c55e;
+}
+.retro-ide__banner.is-fail {
+    background: #7f1d1d;
+    color: #fee2e2;
+    border-bottom: 1px solid #ef4444;
+}
+.retro-ide__next-btn {
+    min-block-size: 26px;
+    padding: 2px 10px;
+    font-size: 0.78rem;
+}
+.retro-ide__output {
+    margin: 0;
+    padding: 8px 10px;
+    flex: 1;
+    overflow: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    line-height: 1.42;
+    color: #a7f3d0;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.retro-ide__output.is-error {
+    color: #fca5a5;
+}
+.retro-taskbar {
+    margin: 0 -10px;
+    padding: 3px 8px;
+    background: #c0c0c0;
+    border-top: 2px solid #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: #111111;
+}
+.retro-taskbar__start {
+    min-block-size: 26px;
+    padding: 1px 10px;
+    font-size: 0.8rem;
+}
+.retro-taskbar__tab {
+    padding: 2px 10px;
+    background: #d4d0c8;
+    color: #111111;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    font-weight: 700;
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+.retro-taskbar__tab.is-active {
+    background: #ece9d8;
+    color: #0a246a;
+    border-top: 2px solid #404040;
+    border-left: 2px solid #404040;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+}
+.retro-taskbar__tab:focus-visible,
+.retro-desktop-icon:focus-visible {
+    outline: 3px solid #ffd38a;
+    outline-offset: 2px;
+}
+
+/* D-Guide.exe onboarding window */
+.retro-win__icon--guide {
+    background: #1d6b42;
+}
+.retro-win--fixed {
+    grid-template-rows: auto auto 1fr auto;
+    height: min(636px, 72vh);
+    min-height: 470px;
+}
+.retro-guide__steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+.retro-guide__step-pill {
+    min-block-size: 28px;
+    padding: 2px 8px;
+    font-size: 0.76rem;
+}
+.retro-guide__step-pill.is-seen {
+    background: #e3f5e8;
+    color: #14532d;
+}
+.retro-guide__step-pill.is-active {
+    background: #0a246a;
+    color: #ffffff;
+    border-color: #051238;
+}
+.retro-guide__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 12px;
+    padding: 12px;
+    background: #ece9d8;
+    min-height: 0;
+    overflow-y: auto;
+}
+.retro-guide__lesson {
+    background: #ffffff;
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: #161616;
+}
+.retro-guide__title {
+    margin: 0;
+    font-size: 1.04rem;
+    color: #0a246a;
+}
+.retro-guide__summary {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.45;
+}
+.retro-guide__points {
+    margin: 2px 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 6px;
+    font-size: 0.83rem;
+    line-height: 1.4;
+}
+.retro-guide__tip {
+    margin-top: auto;
+    padding: 8px 10px;
+    background: #fef9c3;
+    border: 1px solid #ca8a04;
+    font-size: 0.8rem;
+    color: #422006;
+    line-height: 1.38;
+}
+.retro-guide__demo {
+    display: grid;
+    grid-template-rows: auto 1fr minmax(120px, 38%);
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    min-height: 0;
+    overflow: hidden;
+    background: #11161f;
+}
+.retro-guide__code {
+    margin: 0;
+    padding: 10px 12px;
+    background: #11161f;
+    color: #f1f5f9;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    line-height: 1.48;
+    overflow: auto;
+    border-bottom: 2px solid #364357;
+}
+.retro-guide__console {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: #0c1017;
+}
+.retro-guide__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #d4d0c8;
+    border-top: 1px solid #808080;
+}
+.retro-guide__next {
+    margin-left: auto;
+}
+
+/* Classic Win98/XP Desktop launcher */
+.retro-desktop-stage {
+    height: min(636px, 72vh);
+    min-height: 470px;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+}
+.retro-desktop-icons {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+}
+.retro-desktop-icon {
+    width: 118px;
+    padding: 10px 8px;
+    background: rgba(10, 36, 106, 0.28);
+    border: 2px solid transparent;
+    border-radius: 4px;
+    color: #ffffff;
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    text-align: center;
+    cursor: pointer;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.retro-desktop-icon:hover {
+    background: rgba(10, 36, 106, 0.62);
+    border-color: rgba(255, 255, 255, 0.55);
+}
+.retro-desktop-icon--highlight {
+    background: rgba(10, 36, 106, 0.72);
+    border-color: #ffd38a;
+    box-shadow: 0 0 0 3px rgba(255, 211, 138, 0.35);
+}
+.retro-desktop-icon__glyph {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    font-family: monospace;
+    font-weight: 800;
+    font-size: 1.45rem;
+    color: #ffffff;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #2b2b2b;
+    border-bottom: 2px solid #2b2b2b;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+}
+.retro-desktop-icon__glyph--studio {
+    background: linear-gradient(145deg, #d62847 0%, #8f142b 100%);
+}
+.retro-desktop-icon__glyph--guide {
+    background: linear-gradient(145deg, #228751 0%, #14532d 100%);
+}
+.retro-desktop-icon__label {
+    font-weight: 700;
+    font-size: 0.82rem;
+}
+.retro-desktop-icon__sub {
+    font-size: 0.72rem;
+    color: #dbeafe;
+}
+.retro-desktop-prompt {
+    align-self: center;
+    justify-self: center;
+    width: min(100%, 490px);
+    background: #d4d0c8;
+    color: #111111;
+    border-top: 2px solid #ffffff;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040;
+    border-bottom: 2px solid #404040;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.38);
+}
+.retro-desktop-prompt__body {
+    padding: 16px;
+    background: #ece9d8;
+    display: grid;
+    gap: 10px;
+}
+.retro-desktop-prompt__title {
+    margin: 0;
+    font-size: 1.06rem;
+    color: #0a246a;
+}
+.retro-desktop-prompt__text {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: #1e1e1e;
+}
+.retro-desktop-prompt__meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    background: #ffffff;
+    border-top: 2px solid #808080;
+    border-left: 2px solid #808080;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    font-size: 0.8rem;
+}
+.retro-desktop-prompt__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.retro-taskbar__hint {
+    font-size: 0.76rem;
+    color: #333333;
+}
+.retro-taskbar__clock {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-top: 1px solid #808080;
+    border-left: 1px solid #808080;
+    border-right: 1px solid #ffffff;
+    border-bottom: 1px solid #ffffff;
+    font-family: monospace;
+    font-weight: 700;
+}
+.retro-pc-chin {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 4px 0;
+}
+.retro-pc-badge {
+    font-family: monospace;
+    font-weight: 800;
+    font-size: 0.76rem;
+    letter-spacing: 0.1em;
+    color: #4a4438;
+}
+.retro-pc-power {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.retro-pc-led {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 6px #22c55e;
+    border: 1px solid #14532d;
+}
+.retro-pc-powerbtn {
+    min-block-size: 30px;
+    padding: 3px 12px;
+    background: #bfb6a1;
+    color: #1a1814;
+    border-top: 2px solid #f0eadc;
+    border-left: 2px solid #f0eadc;
+    border-right: 2px solid #6e6656;
+    border-bottom: 2px solid #6e6656;
+    font-weight: 700;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+:root[data-contrast='high'] .retro-ide__brief,
+:root[data-contrast='high'] .retro-ide__sandbox-panel {
+    background: #ffffff;
+    color: #000000;
+}
+:root[data-contrast='high'] .retro-ide__textarea {
+    background: #000000;
+    color: #ffffff;
+}
+:root[data-contrast='high'] .retro-btn:focus-visible {
+    outline: 3px solid #00ffff;
+}
+@media (max-width: 780px) {
+    dialog.modal.retro-pc-dialog { max-height: 94vh; overflow: auto; }
+    .retro-win--fixed,
+    .retro-desktop-stage {
+        height: auto;
+        min-height: 0;
+    }
+    .retro-guide__body,
+    .retro-desktop-stage,
+    .retro-ide__grid {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: 0;
+    }
+    .retro-desktop-icons {
+        grid-auto-flow: column;
+        justify-content: start;
+    }
+    .retro-ide__sidebar {
+        border-right: 0;
+        border-bottom: 2px solid #808080;
+        max-height: 240px;
+    }
+    .retro-ide__editor-box { min-height: 200px; }
+    .retro-ide__console { min-height: 130px; }
+    .retro-taskbar__hint { display: none; }
+}

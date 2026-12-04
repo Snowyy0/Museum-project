@@ -19,6 +19,7 @@ import { PlaquePanel } from './components/PlaquePanel';
 import { SettingsDialog } from './components/SettingsDialog';
 import { KeysHelp } from './components/KeysHelp';
 import { Modal } from './components/Modal';
+import { RetroComputerModal } from './components/RetroComputerModal';
 import { CuratorPanel } from './components/Curator';
 import { RoulettePanel } from './components/RoulettePanel';
 import { ListPage, ToursPage, CollectionsPage, AboutPage, NotFoundPage, startTour } from './components/Pages';
@@ -36,6 +37,7 @@ export default function App ()
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [coffeeOpen, setCoffeeOpen] = useState(false);
+    const [retroPcOpen, setRetroPcOpen] = useState(false);
     const [spin, setSpin] = useState<SpinState>({ spinning: false, result: null, error: null });
     const spinningRef = useRef(false);
     const gameAccess = useRef<HTMLDetailsElement>(null);
@@ -190,6 +192,7 @@ export default function App ()
         {
             case 'talk': guideTalk(wingId); break;
             case 'coffee': openCafe(() => setCoffeeOpen(true)); break;
+            case 'retro-pc': setRetroPcOpen(true); break;
             case 'start-tour': startTour(catalogue.tours[0]?.id ?? ''); break;
             case 'all-years':
                 store.set({ yearFilter: null });
@@ -265,7 +268,7 @@ export default function App ()
     const description = sceneKind === 'Lobby'
         ? 'Hall du musée : quatre portes, le guide MUSEA, le comptoir Litha et le Salon des Probabilités.'
         : sceneKind === 'Roulette' ? 'Salon des Probabilités : la Roulette du Temps.'
-        : wing ? `Aile ${wing.from}–${wing.to}, ${wing.title} : ${inWing.length} ${inWing.length === 1 ? 'vitrine' : 'vitrines'}, le terminal des années et la sortie vers le hall.` : 'Scène du musée';
+        : wing ? `Aile ${wing.from}–${wing.to}, ${wing.title} : ${inWing.length} ${inWing.length === 1 ? 'vitrine' : 'vitrines'}, ${wing.id === '2006-2015' ? 'l’ordinateur rétro' : 'le terminal des années'} et la sortie vers le hall.` : 'Scène du musée';
 
     let page: React.ReactNode = null;
     if (!target)
@@ -351,6 +354,7 @@ export default function App ()
                 <p className="flush">Choisis ce qui t’intéresse : le conservateur te propose un souvenir à restaurer et t’explique pourquoi.</p>
                 <CuratorPanel />
             </Modal>}
+            {retroPcOpen && wingId === '2006-2015' && <RetroComputerModal onClose={() => setRetroPcOpen(false)} />}
             <Announcements />
         </>
     );
