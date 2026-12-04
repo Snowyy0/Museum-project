@@ -8,8 +8,9 @@ import { CASE } from '../art/props';
 import { EXIT_TILES } from '../art/backgrounds';
 import { wingPlaces } from '../../places';
 import { EventBus } from '../EventBus';
-import { store, type State } from '../../state/store';
-import { sfx } from '../../sfx';
+import { STR } from '../strings';
+import { store, onState } from '../../state/store';
+import { feedback, pop } from '../feedback';
 
 interface Footprint { gx: number; gy: number; w: number; d: number }
 
@@ -48,8 +49,6 @@ export class Wing extends ExploreScene
     private neon!: GameObjects.Graphics;
     private miniMusea!: GameObjects.Sprite;
     private screenPhase = 0;
-    private yearFilter: number | null | undefined = undefined;
-    private syncing = false;
 
     constructor ()
     {
@@ -60,7 +59,6 @@ export class Wing extends ExploreScene
     {
         this.wing = getWing(data.wingId)!;
         this.cases = [];
-        this.yearFilter = undefined;
         this.add.image(0, 0, `room-${this.wing.id}`).setOrigin(0).setDepth(-1000);
         this.setupExplore();
 
@@ -99,9 +97,16 @@ export class Wing extends ExploreScene
 
         EventBus.on('react:focus-exhibit', this.focusExhibit, this);
         this.events.once('shutdown', () => EventBus.off('react:focus-exhibit', this.focusExhibit, this));
-        this.syncing = true;
-        this.onStore(store.get());
-        this.syncing = false;
+        // Initial state, set once; later changes arrive as explicit events.
+        const st = store.get();
+        for (const view of this.cases) if (st.restored.includes(view.exhibit.id)) this.setRestored(view, false);
+        this.onYearFilter(st.yearFilter);
+        this.onGuide(st.guide.message !== null);
+        const offs = [
+            onState('state:memory_restored', (id: string) => { const v = this.cases.find((c) => c.exhibit.id === id); if (v && !v.restored) this.setRestored(v, true); }),
+            onState('state:year_filter_changed', (year: number | null) => this.onYearFilter(year))
+        ];
+        this.events.once('shutdown', () => offs.forEach((o) => o()));
         EventBus.emit('game:scene', 'Wing');
     }
 
@@ -136,7 +141,7 @@ export class Wing extends ExploreScene
         const hall = this.add.graphics().setDepth(-900);
         hall.fillStyle(0xa87850).fillRect(hp.x - 26, hp.y - 8, 52, 14);
         hall.fillStyle(0x121016).fillRect(hp.x - 24, hp.y - 6, 48, 10);
-        this.add.text(hp.x, hp.y - 1, 'HALL', { fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#fff1d5' }).setOrigin(0.5).setDepth(-899);
+        this.add.text(hp.x, hp.y - 1, STR.hall, { fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#fff1d5' }).setOrigin(0.5).setDepth(-899);
 
         // Sconces with flickering light.
         for (const p of [rightWall(3.7, 52), rightWall(8.3, 52), leftWall(3.45, 52), leftWall(6.6, 52)])
@@ -243,54 +248,35 @@ export class Wing extends ExploreScene
         }
     }
 
-    protected onStore (s: State): void
+    private onYearFilter (year: number | null): void
     {
-        super.onStore(s);
-        if (!this.wing) return;
         for (const view of this.cases)
         {
-            const restored = s.restored.includes(view.exhibit.id);
-            if (restored !== view.restored) this.setRestored(view, restored, !this.syncing);
+            const match = year === null || view.exhibit.year === year;
+            view.art.setAlpha(match ? 1 : 0.35);
+            view.parts.forEach((p) => p.setAlpha(match ? 1 : 0.55));
+            view.marker.setVisible(year !== null && match);
         }
-        if (s.yearFilter !== this.yearFilter)
-        {
-            this.yearFilter = s.yearFilter;
-            for (const view of this.cases)
-            {
-                const match = this.yearFilter === null || view.exhibit.year === this.yearFilter;
-                const alpha = match ? 1 : 0.35;
-                view.art.setAlpha(alpha);
-                view.parts.forEach((p) => p.setAlpha(match ? 1 : 0.55));
-                view.marker.setVisible(this.yearFilter !== null && match);
-            }
-        }
-        this.miniMusea?.play(s.guide.message ? 'musea-talk' : 'musea-idle', true);
     }
 
-    /** The memory comes back: colour returns to the artwork, with sparkles unless effects are reduced. */
-    private setRestored (view: CaseView, restored: boolean, animate: boolean): void
+    protected onGuide (talking: boolean): void
     {
-        view.restored = restored;
-        view.art.setTexture(`art-${view.exhibit.art}${restored ? '' : '-grey'}`);
-        if (!restored) { view.glow.setAlpha(0); return; }
-        if (!animate || this.reduced)
-        {
-            view.glow.setAlpha(0.45);
-            return;
-        }
-        sfx.restore();
-        view.art.setScale(0.6);
-        this.tweens.add({ targets: view.art, scale: 1, duration: 520, ease: 'Back.easeOut' });
-        view.glow.setAlpha(1);
-        this.tweens.add({ targets: view.glow, alpha: 0.45, duration: 900 });
-        this.addAmbient({ targets: view.glow, alpha: 0.7, duration: 1200, yoyo: true, repeat: -1, delay: 900 });
-        const burst = this.add.particles(view.art.x, view.art.y, 'sparkle', {
-            speed: { min: 20, max: 70 }, lifespan: 800, scale: { start: 1, end: 0 }, tint: [0xffd38a, this.wing.accent, 0x78f2eb],
-            blendMode: BlendModes.ADD, emitting: false
-        }).setDepth(9500);
-        burst.explode(28);
-        this.time.delayedCall(1000, () => burst.destroy());
-        this.cameras.main.flash(160, 255, 241, 213, false);
+        this.miniMusea?.play(talking ? 'musea-talk' : 'musea-idle', true);
+    }
+
+    /** The memory comes back: colour returns, with a squash-and-stretch pop and a medium feedback bundle. */
+    private setRestored (view: CaseView, animate: boolean): void
+    {
+        view.restored = true;
+        view.art.setTexture(`art-${view.exhibit.art}`);
+        // Persistent tint under the artwork: the restored state never depends on motion or flash.
+        view.glow.setAlpha(0.45);
+        if (!animate) return;
+        pop(this, view.art);
+        feedback(this, 'memory_restored', {
+            x: view.art.x, y: view.art.y, target: view.art, tint: [0xffd38a, this.wing.accent, 0x78f2eb],
+            number: STR.plusToken, reducedLabel: STR.restored
+        });
     }
 
     protected playerScreen (): { x: number; y: number }

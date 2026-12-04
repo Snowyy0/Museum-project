@@ -24,23 +24,31 @@ export function SettingsDialog ({ onClose, onHall, scene }: { onClose: () => voi
     return (
         <Modal title="Pause et réglages" onClose={onClose} closeLabel="Reprendre la visite">
             <div className="guide__actions">
-                <button type="button" className="btn btn--primary" onClick={onClose}>Reprendre</button>
+                <button type="button" className="btn btn--primary" data-autofocus onClick={onClose}>Reprendre</button>
                 <button type="button" className="btn" onClick={onHall}>Retour au hall</button>
                 <a className="btn" href="/expositions" onClick={onClose}>Vue en liste</a>
             </div>
             <h3 className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>Confort</h3>
             <ul className="places" style={{ gridTemplateColumns: '1fr' }}>
                 <Toggle label="Réduire les effets" hint="Animations, flashs, particules et lumières clignotantes" checked={settings.reducedEffects} onChange={(v) => set({ reducedEffects: v })} />
+                <Toggle label="Réduire les flashs" hint="Les flashs blancs deviennent une teinte fixe" checked={settings.reduceFlashes} onChange={(v) => set({ reduceFlashes: v })} />
                 <Toggle label="Contraste élevé" checked={settings.highContrast} onChange={(v) => set({ highContrast: v })} />
                 <Toggle label="Son" hint="Coupé au départ" checked={settings.sound} onChange={(v) => set({ sound: v })} />
                 <Toggle label="Guide MUSEA" hint="Conseils selon le lieu et tes actions" checked={settings.guideEnabled} onChange={(v) => { set({ guideEnabled: v }); announce(v ? t('unsilenced') : t('silenced')); }} />
             </ul>
+            <div className="field">
+                <label htmlFor="shake">Intensité des secousses : {settings.shakeStrength} %</label>
+                <input id="shake" type="range" min={0} max={100} step={10} value={settings.shakeStrength}
+                    onChange={(e) => set({ shakeStrength: Number(e.target.value) })} aria-valuetext={`${settings.shakeStrength} %`} />
+                <small>0 % supprime toute secousse de la caméra.</small>
+            </div>
             <div className="field">
                 <label htmlFor="text-size">Taille du texte</label>
                 <select id="text-size" value={settings.textScale} onChange={(e) => set({ textScale: Number(e.target.value) as Settings['textScale'] })}>
                     <option value={1}>Normale</option>
                     <option value={1.25}>Grande (125 %)</option>
                     <option value={1.5}>Très grande (150 %)</option>
+                    <option value={2}>Double (200 %)</option>
                 </select>
             </div>
             <AvatarPicker />

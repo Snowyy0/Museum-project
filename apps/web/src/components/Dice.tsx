@@ -3,7 +3,7 @@ import { exhibitPath } from '@musea/shared';
 import { catalogue } from '@musea/shared/content';
 import { navigate } from '../router';
 import { store, announce } from '../state/store';
-import { sfx } from '../sfx';
+import { requestFeedback } from '../game/feedback';
 
 // Random mode « Coup de dés »: a die rolls and the museum opens a plaque at random.
 
@@ -26,7 +26,7 @@ export function DiceOverlay ()
             const list = pool.length ? pool : catalogue.exhibits;
             const target = list[Math.floor(Math.random() * list.length)];
             const final = 1 + Math.floor(Math.random() * 6);
-            sfx.dice();
+            requestFeedback('dice');
             announce(`Coup de dés : ${final}. Le hasard t’envoie vers « ${target.title} ».`);
             const go = (): void => { setFace(null); navigate(exhibitPath(target.id)); };
             if (s.settings.reducedEffects) { go(); return; }

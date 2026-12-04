@@ -34,10 +34,14 @@ export type Avatar = 'voyageur' | 'pique' | 'coeur' | 'carreau' | 'trefle';
 export interface Settings {
     reducedEffects: boolean;
     highContrast: boolean;
-    textScale: 1 | 1.25 | 1.5;
+    textScale: 1 | 1.25 | 1.5 | 2;
     sound: boolean;
     guideEnabled: boolean;
     avatar: Avatar;
+    /** « Réduire les flashs »: white flashes become a static tint. */
+    reduceFlashes: boolean;
+    /** Camera shake strength, 0–100 %. */
+    shakeStrength: number;
 }
 
 export interface GuideAction {
@@ -93,7 +97,7 @@ let state: State = {
     balance: 0,
     cards: [],
     spins: {},
-    settings: { reducedEffects: prefersReduced, highContrast: prefersContrast, textScale: 1, sound: false, guideEnabled: true, avatar: 'voyageur' },
+    settings: { reducedEffects: prefersReduced, highContrast: prefersContrast, textScale: 1, sound: false, guideEnabled: true, avatar: 'voyageur', reduceFlashes: prefersReduced, shakeStrength: 70 },
     guide: { message: null, seen: [] },
     tour: null,
     nearPlace: null,
@@ -116,9 +120,11 @@ export const store = {
     get: (): State => state,
     set (patch: Partial<State> | ((s: State) => Partial<State>)): void
     {
+        const prev = state;
         const next = typeof patch === 'function' ? patch(state) : patch;
         state = { ...state, ...next };
         listeners.forEach((l) => l());
+        emitStateEvents(prev, state);
     },
     subscribe (listener: () => void): () => void
     {
@@ -127,6 +133,41 @@ export const store = {
     },
     nextSeq: (): number => ++seq
 };
+
+/*
+ * Explicit state events for the game HUD and scenery (skills: drive the HUD from events, never poll;
+ * set the initial value once on connect because events do not replay).
+ *   state:balance_changed (balance, previous)   state:memory_restored (exhibitId)
+ *   state:card_collected (card)                  state:jackpot (wingId)
+ *   state:settings_changed (settings)            state:guide_changed (hasMessage)
+ *   state:year_filter_changed (year | null)       state:odds_changed ()
+ */
+type StateListener = (...args: never[]) => void;
+const stateEvents = new Map<string, Set<StateListener>>();
+
+export function onState (name: string, fn: StateListener): () => void
+{
+    if (!stateEvents.has(name)) stateEvents.set(name, new Set());
+    stateEvents.get(name)!.add(fn);
+    return () => stateEvents.get(name)?.delete(fn);
+}
+
+function emitState (name: string, ...args: unknown[]): void
+{
+    stateEvents.get(name)?.forEach((fn) => (fn as (...a: unknown[]) => void)(...args));
+}
+
+function emitStateEvents (prev: State, next: State): void
+{
+    if (prev.balance !== next.balance) emitState('state:balance_changed', next.balance, prev.balance);
+    if (prev.restored !== next.restored) next.restored.filter((id) => !prev.restored.includes(id)).forEach((id) => emitState('state:memory_restored', id));
+    if (prev.cards !== next.cards) next.cards.slice(prev.cards.length).forEach((c) => emitState('state:card_collected', c));
+    if (prev.jackpots !== next.jackpots) next.jackpots.filter((w) => !prev.jackpots.includes(w)).forEach((w) => emitState('state:jackpot', w));
+    if (prev.settings !== next.settings) emitState('state:settings_changed', next.settings);
+    if ((prev.guide.message === null) !== (next.guide.message === null)) emitState('state:guide_changed', next.guide.message !== null);
+    if (prev.yearFilter !== next.yearFilter) emitState('state:year_filter_changed', next.yearFilter);
+    if (prev.prefs !== next.prefs || prev.boostWing !== next.boostWing || prev.cards !== next.cards) emitState('state:odds_changed');
+}
 
 export function useStore (): State
 {

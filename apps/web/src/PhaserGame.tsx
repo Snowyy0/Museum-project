@@ -8,11 +8,13 @@ import { store } from './state/store';
 interface Props {
     target: SceneTarget | null;
     visible: boolean;
+    /** The pause screen is open: the active scene stops updating while its HTML panel stays responsive. */
+    paused: boolean;
     description: string;
 }
 
 /** Mounts the Phaser game. The Litha coffee loader shows the real texture-generation progress. */
-export function PhaserGame ({ target, visible, description }: Props)
+export function PhaserGame ({ target, visible, paused, description }: Props)
 {
     const container = useRef<HTMLDivElement>(null);
     const game = useRef<Game | null>(null);
@@ -29,15 +31,30 @@ export function PhaserGame ({ target, visible, description }: Props)
             reducedMotion: store.get().settings.reducedEffects
         });
         const onProgress = (p: number): void => loader.setProgress(p);
-        const onReady = (): void => { setReady(true); void loader.complete(); };
+        // Opening the game focuses it, so keys and gamepad work at once (unless a plaque dialog took focus).
+        const onReady = (): void => { setReady(true); void loader.complete().then(() => { if (!document.querySelector('dialog[open]')) container.current?.focus(); }); };
         EventBus.on('game:boot-progress', onProgress);
         EventBus.on('game:ready', onReady);
         game.current = StartGame(container.current!);
+        // One scaling policy: the 640×360 reference scales to fit the stage, snapped to whole pixels
+        // from 2× up (pixel art at a fractional scale shimmers). Below 2× a fractional scale is kept,
+        // because snapping down to 1× would halve the museum on common laptop screens.
+        const fit = (): void => {
+            const el = container.current;
+            const g = game.current;
+            if (!el || !g) return;
+            const z = Math.min(el.clientWidth / 640, el.clientHeight / 360);
+            if (z > 0) g.scale.setZoom(z >= 2 ? Math.floor(z) : z);
+        };
+        const observer = new ResizeObserver(fit);
+        observer.observe(container.current!);
+        fit();
         // Dev-only handle for browser tests; stripped from production builds.
         if (import.meta.env.DEV) (window as unknown as { __museaGame?: Game }).__museaGame = game.current;
         return () => {
             EventBus.off('game:boot-progress', onProgress);
             EventBus.off('game:ready', onReady);
+            observer.disconnect();
             loader.close();
             game.current?.destroy(true);
             game.current = null;
@@ -54,9 +71,9 @@ export function PhaserGame ({ target, visible, description }: Props)
     useEffect(() => {
         const g = game.current;
         if (!g || !ready) return;
-        if (visible) g.resume();
+        if (visible && !paused) g.resume();
         else g.pause();
-    }, [visible, ready]);
+    }, [visible, paused, ready]);
 
     return (
         <div

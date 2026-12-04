@@ -1,10 +1,8 @@
 import { BlendModes, type Scene } from 'phaser';
-import { sfx } from '../sfx';
 
-/** Jackpot coin shower. Under reduced effects only the sound plays (if sound is on). */
+/** Jackpot coin shower (visual only; the sound comes from feedback()). Skipped under reduced effects. */
 export function coinRain (scene: Scene, reduced: boolean, count = 50): void
 {
-    sfx.jackpot();
     if (reduced) return;
     const emitter = scene.add.particles(0, -10, 'token', {
         x: { min: 0, max: 640 }, speedY: { min: 90, max: 180 }, speedX: { min: -20, max: 20 }, gravityY: 160,

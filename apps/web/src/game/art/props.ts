@@ -153,6 +153,22 @@ function casino (scene: Scene): void
     });
 }
 
+function luminance (color: string): number
+{
+    const v = parseInt(color.slice(1), 16);
+    const ch = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((c) => { const x = c / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+/** Dark or ivory label, whichever contrasts more with the slice (at least 4.5:1 for these palettes). */
+export function bestText (fill: string): string
+{
+    const l = luminance(fill);
+    const dark = (l + 0.05) / (luminance('#121016') + 0.05);
+    const light = (luminance('#fff1d5') + 0.05) / (l + 0.05);
+    return dark >= light ? '#121016' : '#fff1d5';
+}
+
 /** The Roulette du Temps wheel. Slices are drawn from the real odds: each wing twice, p × 180° each. */
 export function drawWheel (scene: Scene, key: string, odds: ReadonlyArray<{ wingId: string; p: number }>): void
 {
@@ -176,14 +192,16 @@ export function drawWheel (scene: Scene, key: string, odds: ReadonlyArray<{ wing
                 ctx.moveTo(cx, cy);
                 ctx.arc(cx, cy, R, a0, a1);
                 ctx.closePath();
-                ctx.fillStyle = half === 0 ? toCss(wing.accent) : shade(toCss(wing.accent), -0.35);
+                const fill = half === 0 ? toCss(wing.accent) : shade(toCss(wing.accent), -0.35);
+                ctx.fillStyle = fill;
                 ctx.fill();
+                const label = bestText(fill);
                 if (size >= 16)
                 {
                     ctx.save();
                     ctx.translate(cx, cy);
                     ctx.rotate(((at + size / 2) * Math.PI) / 180);
-                    ctx.fillStyle = '#121016';
+                    ctx.fillStyle = label;
                     ctx.font = '8px "Press Start 2P"';
                     ctx.textAlign = 'center';
                     ctx.fillText(String(wing.from), 0, -R + 22);

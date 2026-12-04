@@ -20,8 +20,8 @@ export default function StartGame (parent: HTMLElement): Game
         backgroundColor: '#0b0709',
         pixelArt: true,
         roundPixels: true,
-        scale: { mode: Scale.FIT, autoCenter: Scale.CENTER_BOTH },
-        input: { keyboard: { target: parent } },
+        scale: { mode: Scale.NONE, autoCenter: Scale.CENTER_BOTH },
+        input: { keyboard: { target: parent }, gamepad: true },
         audio: { noAudio: true },
         banner: false,
         scene: [Boot, Lobby, Wing, Roulette]

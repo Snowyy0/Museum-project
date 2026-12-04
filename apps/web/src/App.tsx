@@ -10,7 +10,7 @@ import { useStore, store, announce, updateSettings, silenceGuide, dismissGuide, 
 import { lobbyPlaces, wingPlaces, roulettePlaces, type Place, type PlaceCommand } from './places';
 import { guideWelcome, guideWingEnter, guideTalk, guideNoToken, t } from './guide';
 import { spinWheel, newOperationId, VisitError } from './api/visitApi';
-import { sfx } from './sfx';
+import { requestFeedback } from './game/feedback';
 import { Header } from './components/Header';
 import { GuidePanel, MemoryMeter, TourBar } from './components/Overlays';
 import { PlacesPanel } from './components/PlacesPanel';
@@ -21,9 +21,12 @@ import { Modal } from './components/Modal';
 import { CuratorPanel } from './components/Curator';
 import { RoulettePanel } from './components/RoulettePanel';
 import { DiceOverlay, rollDice } from './components/Dice';
+import { StageControls, TouchPad } from './components/StageControls';
 import { dealBluff, answerBluff } from './state/bluffActions';
 import { useEasterEggs } from './easterEggs';
 import { ListPage, ToursPage, CollectionsPage, AboutPage, NotFoundPage, startTour } from './components/Pages';
+
+type Overlay = 'pause' | 'help' | 'coffee' | 'confirm-exit';
 
 interface SpinState { spinning: boolean; result: SpinResult | null; error: string | null }
 
@@ -32,9 +35,11 @@ export default function App ()
     const pathname = usePathname();
     const route = parseRoute(pathname);
     const state = useStore();
-    const [settingsOpen, setSettingsOpen] = useState(false);
-    const [helpOpen, setHelpOpen] = useState(false);
-    const [coffeeOpen, setCoffeeOpen] = useState(false);
+    // Screen stack (skill game-ui-ux): push for overlays, pop for back. Only the top screen takes
+    // input (native modal dialogs make everything below inert) and the screen below gets focus back.
+    const [stack, setStack] = useState<Overlay[]>([]);
+    const push = useCallback((o: Overlay): void => setStack((s) => (s[s.length - 1] === o ? s : [...s, o])), []);
+    const pop = useCallback((): void => setStack((s) => s.slice(0, -1)), []);
     const [spin, setSpin] = useState<SpinState>({ spinning: false, result: null, error: null });
     const spinningRef = useRef(false);
     const pendingOp = useRef<string | null>(null);
@@ -81,11 +86,27 @@ export default function App ()
         else if (titles[route.name]) document.title = `${titles[route.name]} · MUSEA 2046`;
     }, [route.name, wingId, exhibit]);
 
+    /** What leaving now would interrupt, if anything. */
+    const exitRisk = (): string | null => {
+        const st = store.get();
+        const tour = st.tour ? catalogue.tours.find((x) => x.id === st.tour!.id) : null;
+        if (tour) return `La visite guidée « ${tour.title} » sera interrompue (étape ${st.tour!.index + 1} sur ${tour.stops.length}).`;
+        if (st.table.round && !st.table.outcome) return 'L’affirmation du Croupier restera sans réponse.';
+        return null;
+    };
+
+    /** Exit to the hall, with a confirmation screen when something would be interrupted. */
+    const requestHall = (fromPause = false): void => {
+        if (exitRisk()) { push('confirm-exit'); return; }
+        if (fromPause) setStack([]);
+        navigate('/');
+    };
+
     const doSpin = useCallback(async (): Promise<void> => {
         if (spinningRef.current) return;
         if (store.get().balance < 1 && !pendingOp.current)
         {
-            sfx.error();
+            requestFeedback('error');
             setSpin({ spinning: false, result: null, error: 'Il te faut un jeton Mémoire pour lancer la roue.' });
             guideNoToken();
             return;
@@ -119,7 +140,7 @@ export default function App ()
         {
             const insufficient = error instanceof VisitError && error.code === 'INSUFFICIENT_TOKENS';
             if (insufficient) pendingOp.current = null;
-            sfx.error();
+            requestFeedback('error');
             setSpin({ spinning: false, result: null, error: insufficient ? 'Il te faut un jeton Mémoire pour lancer la roue.' : 'La roue n’a pas répondu. Réessaie : le même tirage sera rejoué.' });
         }
         finally { spinningRef.current = false; }
@@ -129,7 +150,7 @@ export default function App ()
         switch (cmd)
         {
             case 'talk': guideTalk(wingId); break;
-            case 'coffee': setCoffeeOpen(true); break;
+            case 'coffee': push('coffee'); break;
             case 'start-tour': startTour(catalogue.tours[0]?.id ?? ''); break;
             case 'terminal': {
                 const sel = document.getElementById('year-select');
@@ -147,20 +168,19 @@ export default function App ()
         if (!place) return;
         if (place.href)
         {
-            if (place.kind === 'door' || place.kind === 'exit' || place.kind === 'roulette') sfx.door();
-            else sfx.blip();
+            requestFeedback(place.kind === 'door' || place.kind === 'exit' || place.kind === 'roulette' ? 'door' : 'interact');
             navigate(place.href);
         }
-        else if (place.command) { sfx.blip(); runCommand(place.command); }
+        else if (place.command) { requestFeedback('interact'); runCommand(place.command); }
     }, [places, runCommand]);
 
     const onCommand = useCallback((cmd: GameCommand): void => {
         switch (cmd)
         {
-            case 'menu': setSettingsOpen(true); break;
-            case 'help': setHelpOpen(true); break;
+            case 'menu': push('pause'); break;
+            case 'help': push('help'); break;
             case 'list': navigate('/expositions'); break;
-            case 'hall': navigate('/'); break;
+            case 'hall': requestHall(); break;
             case 'guide-toggle':
                 if (store.get().settings.guideEnabled) { silenceGuide(); announce(t('silenced')); }
                 else { updateSettings({ guideEnabled: true }); announce(t('unsilenced')); }
@@ -173,7 +193,7 @@ export default function App ()
                 const on = !store.get().settings.sound;
                 updateSettings({ sound: on });
                 announce(on ? 'Son activé.' : 'Son coupé.');
-                if (on) sfx.blip();
+                if (on) requestFeedback('interact');
                 break;
             }
         }
@@ -217,13 +237,15 @@ export default function App ()
     return (
         <>
             <a className="skip-link" href="#lieu">Aller aux commandes du lieu</a>
-            <Header route={route} onSettings={() => setSettingsOpen(true)} onDice={rollDice} />
+            <Header route={route} onSettings={() => push('pause')} onDice={rollDice} />
             <main id="contenu">
                 <div className="stage-wrap" hidden={!target}>
                     <div className="stage-frame">
                         <div className="stage">
-                            <PhaserGame target={target} visible={!!target} description={description} />
+                            <PhaserGame target={target} visible={!!target} paused={stack.includes('pause')} description={description} />
+                            <StageControls onPause={() => push('pause')} onHall={() => requestHall()} />
                         </div>
+                        <TouchPad />
                         <TourBar />
                         <GuidePanel onAction={onGuideAction} />
                         <MemoryMeter />
@@ -249,12 +271,26 @@ export default function App ()
                 {page}
                 {route.name === 'exhibit' && exhibit && <PlaquePanel key={exhibit.id} exhibit={exhibit} onClose={() => navigate(`/ailes/${wingId}`)} />}
             </main>
-            {settingsOpen && <SettingsDialog scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} onClose={() => setSettingsOpen(false)} onHall={() => { setSettingsOpen(false); navigate('/'); }} />}
-            {helpOpen && <Modal title="Commandes clavier" onClose={() => setHelpOpen(false)}><KeysHelp scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} /></Modal>}
-            {coffeeOpen && <Modal title="Pause café avec le conservateur" onClose={() => setCoffeeOpen(false)}>
-                <p style={{ margin: 0 }}>Choisis ce qui t’intéresse : le conservateur te propose un souvenir à restaurer et t’explique pourquoi.</p>
-                <CuratorPanel headingLevel="h3" />
-            </Modal>}
+            {stack.map((o, i) => {
+                const scene = sceneKind === 'Roulette' ? 'roulette' : 'explore';
+                if (o === 'pause') return <SettingsDialog key={o} scene={scene} onClose={pop} onHall={() => requestHall(true)} />;
+                if (o === 'help') return <Modal key={o} title="Commandes" onClose={pop}><KeysHelp scene={scene} /></Modal>;
+                if (o === 'confirm-exit') return (
+                    <Modal key={o} title="Quitter vers le hall ?" onClose={pop} closeLabel="Annuler">
+                        <p style={{ margin: 0 }}>{exitRisk() ?? 'Tu vas revenir au hall.'}</p>
+                        <div className="guide__actions">
+                            <button type="button" className="btn btn--primary" data-autofocus onClick={pop}>Rester</button>
+                            <button type="button" className="btn" onClick={() => { setStack([]); store.set({ tour: null, table: { ...store.get().table, round: null, outcome: null } }); navigate('/'); }}>Retour au hall</button>
+                        </div>
+                    </Modal>
+                );
+                return (
+                    <Modal key={`${o}-${i}`} title="Pause café avec le conservateur" onClose={pop}>
+                        <p style={{ margin: 0 }}>Choisis ce qui t’intéresse : le conservateur te propose un souvenir à restaurer et t’explique pourquoi.</p>
+                        <CuratorPanel headingLevel="h3" />
+                    </Modal>
+                );
+            })}
             <DiceOverlay />
             {egg && <p className="egg dialogue pixel" role="note">{egg}</p>}
             <p className="sr-only" role="status" aria-live="polite">{live}</p>

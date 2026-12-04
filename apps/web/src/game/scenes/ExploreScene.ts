@@ -1,9 +1,12 @@
 import { Scene, Input, Math as PMath, type GameObjects, type Tweens, type Types } from 'phaser';
 import { EventBus } from '../EventBus';
 import { Player } from '../objects/Player';
-import { store, type State } from '../../state/store';
+import { store, onState, type Settings } from '../../state/store';
+import { feedback, type FeedbackEvent } from '../feedback';
 import type { Place } from '../../places';
 import { coinRain } from '../effects';
+import { virtualInput, gameHasFocus } from '../virtualInput';
+import { STR } from '../strings';
 
 export type GameCommand = 'menu' | 'list' | 'guide-toggle' | 'sound-toggle' | 'hall' | 'help' | 'dice' | 'bluff-deal' | 'bluff-true' | 'bluff-false';
 
@@ -39,7 +42,7 @@ export abstract class ExploreScene extends Scene
     private ambient: Tweens.Tween[] = [];
     private emitters: GameObjects.Particles.ParticleEmitter[] = [];
     private leaving = false;
-    private unsubscribe: (() => void) | null = null;
+    private unsubscribers: Array<() => void> = [];
     protected reduced = store.get().settings.reducedEffects;
 
     /** Move the player along a normalised screen direction. Returns the distance actually moved. */
@@ -64,23 +67,36 @@ export abstract class ExploreScene extends Scene
         kb.on('keydown', this.onKey, this);
 
         this.input.on('pointerdown', this.onPointer, this);
+        this.input.gamepad?.on('down', this.onPadButton, this);
+        const onTouchInteract = (): void => this.interact();
+        EventBus.on('react:interact-near', onTouchInteract);
+        this.events.once('shutdown', () => EventBus.off('react:interact-near', onTouchInteract));
 
         const key = this.add.image(0, 0, 'keycap');
-        const letter = this.add.text(0, -1, 'E', { fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#78f2eb' }).setOrigin(0.5);
+        const letter = this.add.text(0, -1, STR.interactKey, { fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#78f2eb' }).setOrigin(0.5);
         this.promptLabel = this.add.text(0, -14, '', {
             fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#fff1d5', backgroundColor: '#121016', padding: { x: 4, y: 3 }
         }).setOrigin(0.5, 1);
         this.prompt = this.add.container(0, 0, [this.promptLabel, key, letter]).setDepth(10000).setVisible(false);
+        // Canvas text follows the text-size setting (whole-pixel 2× from 150 %), so prompts stay readable at 200 %.
+        this.prompt.setScale(store.get().settings.textScale >= 1.5 ? 2 : 1);
         this.addAmbient({ targets: [key, letter], y: '-=2', duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-        this.unsubscribe = store.subscribe(() => this.onStore(store.get()));
-        const rain = (): void => coinRain(this, this.reduced);
+        // Explicit state events; subclasses set their initial state once in create().
+        this.unsubscribers = [
+            onState('state:settings_changed', (s: Settings) => this.onSettings(s)),
+            onState('state:guide_changed', (has: boolean) => this.onGuide(has))
+        ];
+        const rain = (): void => { feedback(this, 'coin_rain'); coinRain(this, this.reduced); };
+        const onFeedback = (event: FeedbackEvent): void => feedback(this, event);
         EventBus.on('react:coin-rain', rain);
-        this.events.once('shutdown', () => EventBus.off('react:coin-rain', rain));
+        EventBus.on('react:feedback', onFeedback);
+        this.events.once('shutdown', () => { EventBus.off('react:coin-rain', rain); EventBus.off('react:feedback', onFeedback); });
         this.events.once('shutdown', () => {
-            this.unsubscribe?.();
+            this.unsubscribers.forEach((u) => u());
             this.input.keyboard?.off('keydown', this.onKey, this);
             this.input.off('pointerdown', this.onPointer, this);
+            this.input.gamepad?.off('down', this.onPadButton, this);
             EventBus.emit('game:near', null);
         });
         this.cameras.main.fadeIn(this.reduced ? 0 : 280, 11, 7, 9);
@@ -107,12 +123,16 @@ export abstract class ExploreScene extends Scene
         return emitter;
     }
 
-    protected onStore (s: State): void
+    /** MUSEA's hologram talks while a guide message is shown. */
+    protected onGuide (_has: boolean): void { /* optional */ }
+
+    protected onSettings (s: Settings): void
     {
-        this.player?.setAvatar(s.settings.avatar);
-        if (s.settings.reducedEffects !== this.reduced)
+        this.player?.setAvatar(s.avatar);
+        this.prompt?.setScale(s.textScale >= 1.5 ? 2 : 1);
+        if (s.reducedEffects !== this.reduced)
         {
-            this.reduced = s.settings.reducedEffects;
+            this.reduced = s.reducedEffects;
             for (const t of this.ambient)
             {
                 if (this.reduced) { t.seek(0); t.pause(); }
@@ -136,6 +156,15 @@ export abstract class ExploreScene extends Scene
         if (cmd) { e.preventDefault(); EventBus.emit('game:command', cmd); return; }
         const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
         if (digit) this.onDigit(Number(digit[1]));
+    }
+
+    /** Gamepad buttons (standard mapping): A interact, B hall, X dice, Y list, Back help, Start pause. */
+    private onPadButton (_pad: unknown, button: { index: number }): void
+    {
+        if (this.leaving || !gameHasFocus()) return;
+        if (button.index === 0) { this.interact(); return; }
+        const map: Record<number, GameCommand> = { 1: 'hall', 2: 'dice', 3: 'list', 8: 'help', 9: 'menu' };
+        if (map[button.index]) EventBus.emit('game:command', map[button.index]);
     }
 
     /** Number keys jump to a numbered place (doors in the lobby). */
@@ -171,7 +200,22 @@ export abstract class ExploreScene extends Scene
         if (k.right.isDown || k.d.isDown) x += 1;
         if (k.up.isDown || k.w.isDown || k.z.isDown) y -= 1;
         if (k.down.isDown || k.s.isDown) y += 1;
-        return { x, y };
+        // Gamepad: left stick with a dead zone, or the d-pad.
+        const pad = gameHasFocus() ? this.input.gamepad?.pad1 : undefined;
+        if (pad)
+        {
+            const sx = pad.leftStick.x;
+            const sy = pad.leftStick.y;
+            if (Math.hypot(sx, sy) > 0.25) { x += sx; y += sy; }
+            if (pad.left) x -= 1;
+            if (pad.right) x += 1;
+            if (pad.up) y -= 1;
+            if (pad.down) y += 1;
+        }
+        // On-screen touch pad.
+        x += virtualInput.x;
+        y += virtualInput.y;
+        return { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) };
     }
 
     update (_time: number, delta: number): void
@@ -222,8 +266,10 @@ export abstract class ExploreScene extends Scene
             this.prompt.setVisible(true).setPosition(Math.round(best.promptX), Math.round(best.promptY));
             const label = best.place.detail && best.place.kind === 'door' ? best.place.detail : best.place.label;
             if (this.promptLabel.text !== label) this.promptLabel.setText(label);
-            const half = this.promptLabel.width / 2;
-            this.promptLabel.x = PMath.Clamp(best.promptX, half + 2, 640 - half - 2) - best.promptX;
+            const k = this.prompt.scaleX;
+            const half = (this.promptLabel.width / 2) * k;
+            this.promptLabel.x = (PMath.Clamp(best.promptX, half + 2, 640 - half - 2) - best.promptX) / k;
+            this.prompt.y = Math.max(Math.round(best.promptY), Math.round(this.promptLabel.height * k + 8 * k));
         }
         else this.prompt.setVisible(false);
     }

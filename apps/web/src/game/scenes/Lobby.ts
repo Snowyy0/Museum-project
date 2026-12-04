@@ -5,7 +5,8 @@ import { Player } from '../objects/Player';
 import { LOBBY_DOOR_X, LOBBY_FLOOR_Y } from '../art/backgrounds';
 import { lobbyPlaces } from '../../places';
 import { EventBus } from '../EventBus';
-import { store, type State } from '../../state/store';
+import { STR } from '../strings';
+import { store } from '../../state/store';
 
 interface Box { x: number; y: number; w: number; h: number }
 
@@ -39,8 +40,8 @@ export class Lobby extends ExploreScene
         this.setupExplore();
 
         // Title banner and door signs: real text, decorative here (the HTML header carries it too).
-        this.add.text(320, 84, 'MUSEA 2046', { fontFamily: '"Press Start 2P"', fontSize: '16px', color: '#ffd38a' }).setOrigin(0.5).setDepth(-900);
-        this.add.text(320, 101, '2006 — 2046', { fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#fff1d5' }).setOrigin(0.5).setDepth(-900);
+        this.add.text(320, 84, STR.lobbyTitle, { fontFamily: '"Press Start 2P"', fontSize: '16px', color: '#ffd38a' }).setOrigin(0.5).setDepth(-900);
+        this.add.text(320, 101, STR.lobbyYears, { fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#fff1d5' }).setOrigin(0.5).setDepth(-900);
 
         const places = lobbyPlaces();
         WINGS.forEach((wing, i) => {
@@ -124,7 +125,8 @@ export class Lobby extends ExploreScene
         this.player.face(0, fromIndex >= 0 ? 1 : -1);
         this.player.face(0, 0);
 
-        this.onStore(store.get());
+        // Initial state, set once: later changes arrive as events.
+        this.onGuide(store.get().guide.message !== null);
         EventBus.emit('game:scene', 'Lobby');
     }
 
@@ -133,11 +135,8 @@ export class Lobby extends ExploreScene
         if (n >= 1 && n <= 4) this.interact(`door-${WINGS[n - 1].id}`);
     }
 
-    protected onStore (s: State | null): void
+    protected onGuide (talking: boolean): void
     {
-        if (!s) return;
-        super.onStore(s);
-        const talking = s.guide.message !== null;
         this.musea?.play(talking ? 'musea-talk' : 'musea-idle', true);
     }
 

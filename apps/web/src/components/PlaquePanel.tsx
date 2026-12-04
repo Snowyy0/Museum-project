@@ -8,7 +8,7 @@ import { restoreExhibit } from '../api/visitApi';
 import { guideAfterRestore } from '../guide';
 import { getArtUrl, subscribeArt, artVersion } from '../game/artCache';
 import { goToTourStop, endTour } from './Overlays';
-import { sfx } from '../sfx';
+import { requestFeedback } from '../game/feedback';
 
 type Status = 'idle' | 'pending' | 'done' | 'already' | 'error';
 
@@ -56,7 +56,7 @@ export function PlaquePanel ({ exhibit, onClose }: { exhibit: Exhibit; onClose: 
         }
         catch
         {
-            sfx.error();
+            requestFeedback('error');
             setStatus('error');
         }
     };
@@ -83,7 +83,7 @@ export function PlaquePanel ({ exhibit, onClose }: { exhibit: Exhibit; onClose: 
                 {isRestored && status !== 'done' && <p className="status-ok" style={{ margin: 0 }}>✓ Souvenir restauré{status === 'already' ? ' : ce souvenir l’était déjà, aucun jeton en plus.' : '.'}</p>}
                 {status === 'done' && <p className="status-ok" style={{ margin: 0 }}>✓ Souvenir restauré. Un jeton Mémoire gagné.</p>}
                 {!isRestored && status !== 'error' && (
-                    <button type="button" className="btn btn--primary" onClick={restore} disabled={status === 'pending'} aria-disabled={status === 'pending'}>
+                    <button type="button" className="btn btn--primary" data-autofocus onClick={restore} disabled={status === 'pending'} aria-disabled={status === 'pending'}>
                         {status === 'pending' ? 'Restauration…' : 'Restaurer ce souvenir'}
                     </button>
                 )}

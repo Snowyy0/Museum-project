@@ -4,7 +4,7 @@ import { settleBluff, newOperationId, VisitError } from '../api/visitApi';
 import { EventBus } from '../game/EventBus';
 import { store, announce } from './store';
 import { signal } from './croupierActions';
-import { sfx } from '../sfx';
+import { requestFeedback } from '../game/feedback';
 
 // « Vrai ou Bluff ? »: the Croupier deals a claim, the visitor calls it, the plaque settles it.
 // STAND-IN: the server (R2/R6) should generate the round and keep `truth` until the answer.
@@ -29,7 +29,7 @@ export function setStake (staked: boolean): void
     const s = store.get();
     if (staked && s.balance < 1) { store.set({ table: { ...s.table, error: 'Il te faut un jeton Mémoire pour miser. Tu peux jouer pour l’honneur.' } }); return; }
     store.set({ table: { ...s.table, staked, error: null } });
-    if (staked) sfx.chip();
+    if (staked) requestFeedback('chip');
 }
 
 export async function answerBluff (saysTrue: boolean): Promise<void>
@@ -51,7 +51,7 @@ export async function answerBluff (saysTrue: boolean): Promise<void>
     }
     store.set((st) => ({ skill, table: { ...st.table, outcome: { correct, saidTrue: saysTrue } } }));
     if (correct) signal(round.exhibitId, 'bluff-win');
-    EventBus.emit('react:bluff-reveal', { truth: round.truth, correct });
+    EventBus.emit('react:bluff-reveal', { truth: round.truth, correct, staked: store.get().table.staked });
     const title = catalogue.byId.get(round.exhibitId)?.title ?? '';
     announce(`${correct ? 'Bien joué' : 'Perdu'} : c’était ${round.truth ? 'vrai' : 'un bluff'}. ${round.evidence} (${title})`);
 }
