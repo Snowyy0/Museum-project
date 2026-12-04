@@ -1,7 +1,8 @@
 import type { Scene } from 'phaser';
-import { WINGS, type Wing } from '@musea/shared';
-import { makeTexture, rect, px, poly, ellipse, arch, vgradient, line, shade, toCss, type Ctx, type Pt } from './canvas';
+import { WINGS, type Wing, type WingId } from '@musea/shared';
+import { makeTexture, rect, px, poly, polyline, ellipse, arch, vgradient, line, shade, toCss, type Ctx, type Pt } from './canvas';
 import { corner, rightWall, leftWall, GRID, WALL_H } from '../iso';
+import { ROOM_THEMES, type RoomTheme } from './roomThemes';
 
 export const LOBBY_DOOR_X = [84, 196, 444, 556];
 export const LOBBY_FLOOR_Y = 206;
@@ -10,15 +11,16 @@ function lobbyDoor (ctx: Ctx, cx: number, wing: Wing, index: number): void
 {
     const top = 76;
     const accent = toCss(wing.accent);
+    const theme = ROOM_THEMES[wing.id];
     arch(ctx, cx, top - 8, 48, LOBBY_FLOOR_Y, '#3b2218');
     arch(ctx, cx, top - 4, 44, LOBBY_FLOOR_Y, '#59362e');
     arch(ctx, cx, top, 40, LOBBY_FLOOR_Y, accent);
     arch(ctx, cx, top + 4, 36, LOBBY_FLOOR_Y, shade(accent, -0.55));
-    // Inside: a glimpse of the wing.
-    arch(ctx, cx, top + 6, 34, LOBBY_FLOOR_Y, '#0d0b18');
-    vgradient(ctx, cx - 30, top + 40, 60, LOBBY_FLOOR_Y - top - 40, shade(accent, -0.8), shade(accent, -0.45), 10);
+    // Inside: an atmospheric glimpse of the era room behind the door.
+    arch(ctx, cx, top + 6, 34, LOBBY_FLOOR_Y, theme.backdrop);
+    vgradient(ctx, cx - 30, top + 38, 60, LOBBY_FLOOR_Y - top - 38, theme.wallLeft, theme.floorA, 10);
     const light = shade(accent, 0.45);
-    const glow = shade(accent, -0.25);
+    const glow = shade(accent, -0.22);
     const dark = shade(accent, -0.78);
     const x = cx;
     const y = 153;
@@ -30,6 +32,7 @@ function lobbyDoor (ctx: Ctx, cx: number, wing: Wing, index: number): void
     switch (index)
     {
         case 0:
+            // 2006-2015: warm atelier monitor + framed picture silhouette.
             rect(ctx, x - 14, y - 11, 28, 19, dark);
             rect(ctx, x - 12, y - 9, 24, 14, light);
             rect(ctx, x - 9, y - 6, 18, 9, glow);
@@ -37,6 +40,7 @@ function lobbyDoor (ctx: Ctx, cx: number, wing: Wing, index: number): void
             rect(ctx, x - 9, y + 13, 18, 2, light);
             break;
         case 1:
+            // 2016-2025: minimalist modern gallery grid & connected nodes.
             line(ctx, x - 10, y - 6, x + 9, y - 10, light);
             line(ctx, x - 10, y - 6, x - 4, y + 10, light);
             line(ctx, x + 9, y - 10, x + 12, y + 6, light);
@@ -46,23 +50,29 @@ function lobbyDoor (ctx: Ctx, cx: number, wing: Wing, index: number): void
             for (const [dx, dy] of [[-10, -6], [9, -10], [-4, 10], [12, 6], [2, -1]]) rect(ctx, x + dx - 2, y + dy - 2, 5, 5, light);
             break;
         case 2:
-            poly(ctx, [{x, y: y - 15}, {x: x + 8, y: y - 4}, {x: x + 6, y: y + 11}, {x: x - 6, y: y + 11}, {x: x - 8, y: y - 4}], light);
-            rect(ctx, x - 3, y - 5, 6, 6, dark);
-            rect(ctx, x - 2, y + 13, 4, 6, glow);
-            rect(ctx, x - 10, y + 6, 3, 7, glow);
-            rect(ctx, x + 7, y + 6, 3, 7, glow);
+            // 2026-2035: solarpunk bio-dome & sprouting orbital leaf.
+            arch(ctx, x, y - 14, 12, y + 12, dark);
+            arch(ctx, x, y - 12, 10, y + 10, shade(accent, -0.35));
+            rect(ctx, x - 1, y - 6, 2, 15, '#9ff0b8');
+            ellipse(ctx, x - 4, y - 2, 4, 2, '#9ff0b8');
+            ellipse(ctx, x + 4, y - 5, 4, 2, '#c8ffd4');
+            ellipse(ctx, x, y - 9, 3, 3, light);
+            rect(ctx, x - 12, y + 10, 24, 3, light);
             break;
         default:
+            // 2036-2046: celestial ringed planet & golden starlight.
             ellipse(ctx, x, y, 11, 9, glow);
             ellipse(ctx, x - 1, y - 1, 8, 7, light);
             line(ctx, x - 17, y + 8, x + 17, y - 8, dark);
             line(ctx, x - 17, y + 10, x + 17, y - 6, light);
+            px(ctx, x - 15, y - 12, '#ffe7a8');
+            px(ctx, x + 14, y + 11, '#8fd6ff');
     }
     rect(ctx, cx - 24, LOBBY_FLOOR_Y - 15, 48, 2, glow);
     rect(ctx, cx - 16, LOBBY_FLOOR_Y - 11, 32, 1, light);
     rect(ctx, cx - 34, LOBBY_FLOOR_Y - 4, 68, 4, shade(accent, -0.6));
     // Rivets and keystone.
-    for (let y = top + 44; y < LOBBY_FLOOR_Y - 4; y += 12) { px(ctx, cx - 43, y, '#a87850'); px(ctx, cx + 42, y, '#a87850'); }
+    for (let yPos = top + 44; yPos < LOBBY_FLOOR_Y - 4; yPos += 12) { px(ctx, cx - 43, yPos, '#a87850'); px(ctx, cx + 42, yPos, '#a87850'); }
     rect(ctx, cx - 5, top - 10, 10, 8, '#a87850'); rect(ctx, cx - 3, top - 8, 6, 4, accent);
     // Sign plate for the year range (text is added by the scene).
     rect(ctx, cx - 42, 44, 84, 18, '#a87850'); rect(ctx, cx - 40, 46, 80, 14, '#2b1a14');
@@ -147,21 +157,6 @@ export function makeLobbyBackground (scene: Scene): void
     });
 }
 
-function wallpaper (ctx: Ctx, pts: Pt[], base: string, motif: string): void
-{
-    poly(ctx, pts, base);
-    const xs = pts.map((p) => p.x);
-    const ys = pts.map((p) => p.y);
-    for (let y = Math.min(...ys); y < Math.max(...ys); y += 8)
-    {
-        for (let x = Math.min(...xs); x < Math.max(...xs); x += 12)
-        {
-            const xx = x + ((y / 8) % 2) * 6;
-            if (inside(pts, xx, y)) { px(ctx, xx, y, motif); px(ctx, xx + 1, y + 1, motif); px(ctx, xx - 1, y + 1, motif); px(ctx, xx, y + 2, motif); }
-        }
-    }
-}
-
 function inside (pts: Pt[], x: number, y: number): boolean
 {
     let ins = false;
@@ -174,83 +169,461 @@ function inside (pts: Pt[], x: number, y: number): boolean
     return ins;
 }
 
-const FLOORS: Record<string, [string, string, string]> = {
-    '2006-2015': ['#23264a', '#1d2040', '#ffd38a'],
-    '2016-2025': ['#2a2e3a', '#232631', '#5fd3c4'],
-    '2026-2035': ['#24253c', '#1e1f33', '#b48cff'],
-    '2036-2046': ['#1f2a40', '#1a2336', '#f0c060']
-};
+function paintEraWalls (ctx: Ctx, wingId: WingId, theme: RoomTheme): void
+{
+    const H = WALL_H;
+    const rightPts = [corner(0, 0), corner(GRID, 0), rightWall(GRID, H), rightWall(0, H)];
+    const leftPts = [corner(0, GRID), corner(0, 0), leftWall(0, H), leftWall(GRID, H)];
+    poly(ctx, rightPts, theme.wallRight);
+    poly(ctx, leftPts, theme.wallLeft);
+
+    const drawPattern = (pts: Pt[], motif: string, side: 'right' | 'left'): void => {
+        const xs = pts.map((p) => p.x);
+        const ys = pts.map((p) => p.y);
+        const minX = Math.floor(Math.min(...xs));
+        const maxX = Math.ceil(Math.max(...xs));
+        const minY = Math.floor(Math.min(...ys));
+        const maxY = Math.ceil(Math.max(...ys));
+
+        if (wingId === '2006-2015')
+        {
+            // Vintage museum striped damask & warm brick frieze.
+            for (let x = minX; x < maxX; x += 10)
+            {
+                for (let y = minY; y < maxY; y += 2)
+                {
+                    if (inside(pts, x, y)) px(ctx, x, y, motif);
+                }
+            }
+            for (let y = minY; y < maxY; y += 12)
+            {
+                for (let x = minX + ((y / 12) % 2) * 5; x < maxX; x += 10)
+                {
+                    if (inside(pts, x, y)) { px(ctx, x, y, shade(motif, 0.14)); px(ctx, x + 1, y + 1, motif); px(ctx, x - 1, y + 1, motif); }
+                }
+            }
+        }
+        else if (wingId === '2016-2025')
+        {
+            // Smooth architectural concrete board-formed seams & subtle tie holes.
+            const wallFn = side === 'right' ? rightWall : leftWall;
+            for (const h of [34, 52, 68])
+            {
+                const a = wallFn(0.2, h);
+                const b = wallFn(GRID - 0.1, h);
+                line(ctx, a.x, a.y, b.x, b.y, motif);
+            }
+            for (let t = 1.5; t < GRID; t += 2)
+            {
+                const p0 = wallFn(t, 20);
+                const p1 = wallFn(t, H - 5);
+                line(ctx, p0.x, p0.y, p1.x, p1.y, motif);
+                const dot = wallFn(t + 0.5, 43);
+                px(ctx, dot.x, dot.y, shade(motif, -0.35));
+            }
+        }
+        else if (wingId === '2026-2035')
+        {
+            // Solarpunk organic botanical trellis & living hanging vines.
+            for (let y = minY; y < maxY; y += 10)
+            {
+                for (let x = minX + ((y / 10) % 2) * 7; x < maxX; x += 14)
+                {
+                    if (inside(pts, x, y))
+                    {
+                        px(ctx, x, y, motif);
+                        px(ctx, x + 2, y + 2, motif);
+                        px(ctx, x - 2, y + 2, motif);
+                        px(ctx, x, y + 4, shade(motif, 0.18));
+                    }
+                }
+            }
+            const wallFn = side === 'right' ? rightWall : leftWall;
+            const vineTs = side === 'right' ? [0.7, 3.5, 8.2, 10.5] : [0.8, 3.2, 6.2, 10.4];
+            for (const t of vineTs)
+            {
+                for (let step = 0; step < 16; step++)
+                {
+                    const sway = Math.sin(step * 0.9 + t) * 0.08;
+                    const p = wallFn(t + sway, H - 5 - step * 3);
+                    rect(ctx, p.x, p.y, 2, 2, step % 3 === 0 ? '#5ea86b' : '#356b46');
+                    if (step % 5 === 2) px(ctx, p.x + 2, p.y, '#b48cff');
+                }
+            }
+        }
+        else
+        {
+            // 2036-2046: Celestial observatory starry vaults & Art-Deco gold rays.
+            const wallFn = side === 'right' ? rightWall : leftWall;
+            for (let t = 1; t < GRID; t += 2)
+            {
+                const p0 = wallFn(t, 22);
+                const p1 = wallFn(t, H - 5);
+                line(ctx, p0.x, p0.y, p1.x, p1.y, motif);
+            }
+            for (let y = minY + 4; y < maxY - 12; y += 13)
+            {
+                for (let x = minX + 6; x < maxX - 6; x += 17)
+                {
+                    const hash = (x * 37 + y * 17) % 19;
+                    if (hash < 4 && inside(pts, x, y))
+                    {
+                        px(ctx, x, y, hash === 0 ? '#ffe7a8' : hash === 1 ? '#8fd6ff' : '#4a5f99');
+                    }
+                }
+            }
+        }
+    };
+
+    drawPattern(rightPts, theme.wallRightMotif, 'right');
+    drawPattern(leftPts, theme.wallLeftMotif, 'left');
+}
+
+function paintEraWainscotAndArchitecture (ctx: Ctx, wingId: WingId, theme: RoomTheme): void
+{
+    const H = WALL_H;
+    // Lower wainscoting base.
+    poly(ctx, [corner(0, 0), corner(GRID, 0), rightWall(GRID, 18), rightWall(0, 18)], theme.wainscotRight);
+    poly(ctx, [corner(0, GRID), corner(0, 0), leftWall(0, 18), leftWall(GRID, 18)], theme.wainscotLeft);
+
+    if (wingId === '2016-2025')
+    {
+        // Contemporary vertical birch acoustic wood slats!
+        for (let t = 0.25; t < GRID; t += 0.35)
+        {
+            poly(ctx, [rightWall(t, 2), rightWall(t + 0.18, 2), rightWall(t + 0.18, 17), rightWall(t, 17)], theme.wainscotPanelRight);
+            poly(ctx, [leftWall(t, 2), leftWall(t + 0.18, 2), leftWall(t + 0.18, 17), leftWall(t, 17)], theme.wainscotPanelLeft);
+        }
+    }
+    else if (wingId === '2026-2035')
+    {
+        // Living vertical moss planters inlaid into warm sandstone wainscoting.
+        for (let t = 0.4; t < GRID; t += 1)
+        {
+            poly(ctx, [rightWall(t, 4), rightWall(t + 0.78, 4), rightWall(t + 0.78, 15), rightWall(t, 15)], theme.wainscotPanelRight);
+            poly(ctx, [leftWall(t, 4), leftWall(t + 0.78, 4), leftWall(t + 0.78, 15), leftWall(t, 15)], theme.wainscotPanelLeft);
+            const rMoss = rightWall(t + 0.38, 10);
+            const lMoss = leftWall(t + 0.38, 10);
+            px(ctx, rMoss.x, rMoss.y, '#6bc97d'); px(ctx, rMoss.x + 2, rMoss.y + 2, '#9ff0b8');
+            px(ctx, lMoss.x, lMoss.y, '#56a868'); px(ctx, lMoss.x - 2, lMoss.y + 1, '#85d69b');
+        }
+    }
+    else if (wingId === '2036-2046')
+    {
+        // Fluted obsidian marble wainscoting with golden Art-Deco diamond bosses.
+        for (let t = 0.4; t < GRID; t += 1)
+        {
+            poly(ctx, [rightWall(t, 3), rightWall(t + 0.8, 3), rightWall(t + 0.8, 16), rightWall(t, 16)], theme.wainscotPanelRight);
+            poly(ctx, [leftWall(t, 3), leftWall(t + 0.8, 3), leftWall(t + 0.8, 16), leftWall(t, 16)], theme.wainscotPanelLeft);
+            const rDot = rightWall(t + 0.4, 9.5);
+            const lDot = leftWall(t + 0.4, 9.5);
+            px(ctx, rDot.x, rDot.y, '#f0c060'); px(ctx, rDot.x, rDot.y - 1, '#ffe7a8');
+            px(ctx, lDot.x, lDot.y, '#c69942');
+        }
+    }
+    else
+    {
+        // 2006-2015: Classic raised mahogany museum panels.
+        for (let t = 0.45; t < GRID; t += 1)
+        {
+            poly(ctx, [rightWall(t, 4), rightWall(t + 0.8, 4), rightWall(t + 0.8, 15), rightWall(t, 15)], theme.wainscotPanelRight);
+            poly(ctx, [leftWall(t, 4), leftWall(t + 0.8, 4), leftWall(t + 0.8, 15), leftWall(t, 15)], theme.wainscotPanelLeft);
+        }
+    }
+
+    // Chair rail & crown cornice.
+    poly(ctx, [rightWall(0, 18), rightWall(GRID, 18), rightWall(GRID, 20), rightWall(0, 20)], theme.railRight);
+    poly(ctx, [leftWall(0, 18), leftWall(GRID, 18), leftWall(GRID, 20), leftWall(0, 20)], theme.railLeft);
+    poly(ctx, [rightWall(0, H - 5), rightWall(GRID, H - 5), rightWall(GRID, H), rightWall(0, H)], theme.corniceRight);
+    poly(ctx, [leftWall(0, H - 5), leftWall(GRID, H - 5), leftWall(GRID, H), leftWall(0, H)], theme.corniceLeft);
+    line(ctx, rightWall(0, H - 5).x, rightWall(0, H - 5).y, rightWall(GRID, H - 5).x, rightWall(GRID, H - 5).y, theme.railRight);
+    line(ctx, leftWall(0, H - 5).x, leftWall(0, H - 5).y, leftWall(GRID, H - 5).x, leftWall(GRID, H - 5).y, theme.railLeft);
+
+    // Corner architectural pillar.
+    poly(ctx, [rightWall(-0.18, 0), rightWall(0.36, 0), rightWall(0.36, H + 6), rightWall(-0.18, H + 6)], theme.pillar);
+    poly(ctx, [rightWall(-0.08, 0), rightWall(0.08, 0), rightWall(0.08, H + 4), rightWall(-0.08, H + 4)], theme.pillarHighlight);
+    poly(ctx, [rightWall(-0.24, H - 4), rightWall(0.42, H - 4), rightWall(0.42, H + 2), rightWall(-0.24, H + 2)], theme.railRight);
+}
+
+function paintWallArt (ctx: Ctx, wingId: WingId, theme: RoomTheme, accent: string): void
+{
+    // Right wall museum paintings / murals flanking the central screen.
+    const rightMurals: ReadonlyArray<readonly [number, number, number]> = [[1.15, 3.25, 0], [8.55, 10.35, 1]];
+    for (const [t0, t1, idx] of rightMurals)
+    {
+        if (wingId === '2006-2015')
+        {
+            // Ornate gold-framed heritage museum paintings with top gallery picture lights.
+            poly(ctx, [rightWall(t0, 28), rightWall(t1, 28), rightWall(t1, 66), rightWall(t0, 66)], '#c89752');
+            poly(ctx, [rightWall(t0 + 0.1, 30), rightWall(t1 - 0.1, 30), rightWall(t1 - 0.1, 64), rightWall(t0 + 0.1, 64)], '#7a4f25');
+            poly(ctx, [rightWall(t0 + 0.18, 32), rightWall(t1 - 0.18, 32), rightWall(t1 - 0.18, 62), rightWall(t0 + 0.18, 62)], idx === 0 ? '#2b3e52' : '#182b47');
+            if (idx === 0)
+            {
+                // Landscape & aqueduct oil painting.
+                poly(ctx, [rightWall(t0 + 0.2, 32), rightWall(t1 - 0.2, 32), rightWall(t1 - 0.2, 44), rightWall(t0 + 0.2, 44)], '#3f5e3e');
+                const sun = rightWall(t0 + 0.65, 55);
+                ellipse(ctx, sun.x, sun.y, 4, 4, '#ffd38a');
+                const archMid = rightWall((t0 + t1) / 2, 43);
+                rect(ctx, archMid.x - 10, archMid.y - 3, 20, 4, '#d9c29c');
+                rect(ctx, archMid.x - 8, archMid.y, 4, 6, '#b89c72');
+                rect(ctx, archMid.x + 4, archMid.y, 4, 6, '#b89c72');
+            }
+            else
+            {
+                // Connected blueprint painting.
+                const a = rightWall(t0 + 0.45, 52);
+                const b = rightWall(t0 + 1.05, 42);
+                const c = rightWall(t1 - 0.45, 54);
+                line(ctx, a.x, a.y, b.x, b.y, '#ffd38a');
+                line(ctx, b.x, b.y, c.x, c.y, '#78f2eb');
+                line(ctx, a.x, a.y, c.x, c.y, '#ff9c5a');
+                ellipse(ctx, a.x, a.y, 2, 2, '#ffd38a');
+                ellipse(ctx, b.x, b.y, 2, 2, '#78f2eb');
+                ellipse(ctx, c.x, c.y, 2, 2, '#fff1d5');
+            }
+            // Picture light bar above the painting.
+            const pl0 = rightWall(t0 + 0.55, 69);
+            const pl1 = rightWall(t1 - 0.55, 69);
+            line(ctx, pl0.x, pl0.y, pl1.x, pl1.y, '#ffd38a');
+        }
+        else if (wingId === '2016-2025')
+        {
+            // Minimalist modern art canvases in thin matte-black gallery frames with white mats.
+            poly(ctx, [rightWall(t0, 28), rightWall(t1, 28), rightWall(t1, 66), rightWall(t0, 66)], '#14181d');
+            poly(ctx, [rightWall(t0 + 0.1, 30), rightWall(t1 - 0.1, 30), rightWall(t1 - 0.1, 64), rightWall(t0 + 0.1, 64)], '#e8eceb');
+            poly(ctx, [rightWall(t0 + 0.25, 33), rightWall(t1 - 0.25, 33), rightWall(t1 - 0.25, 61), rightWall(t0 + 0.25, 61)], idx === 0 ? '#1e3547' : '#263842');
+            if (idx === 0)
+            {
+                // Bauhaus solar modern art.
+                const c = rightWall(t0 + 0.85, 51);
+                ellipse(ctx, c.x, c.y, 6, 6, '#f2b857');
+                poly(ctx, [rightWall(t0 + 0.9, 34), rightWall(t1 - 0.3, 34), rightWall(t1 - 0.3, 47), rightWall(t0 + 0.9, 47)], '#5fd3c4');
+                poly(ctx, [rightWall(t0 + 0.3, 34), rightWall(t0 + 0.85, 34), rightWall(t0 + 0.85, 42), rightWall(t0 + 0.3, 42)], '#e07254');
+            }
+            else
+            {
+                // Geometric turquoise wave diptych.
+                for (let k = 0; k < 5; k++)
+                {
+                    const p = rightWall(t0 + 0.4 + k * 0.24, 41 + (k % 2) * 8);
+                    ellipse(ctx, p.x, p.y, 3, 3, k % 2 === 0 ? '#5fd3c4' : '#f4f7f8');
+                }
+            }
+        }
+        else if (wingId === '2026-2035')
+        {
+            // Solarpunk botanical stained-glass & living fresco alcoves.
+            poly(ctx, [rightWall(t0, 28), rightWall(t1, 28), rightWall(t1, 67), rightWall(t0, 67)], '#8d9b72');
+            poly(ctx, [rightWall(t0 + 0.14, 31), rightWall(t1 - 0.14, 31), rightWall(t1 - 0.14, 64), rightWall(t0 + 0.14, 64)], '#162d2b');
+            const stem0 = rightWall((t0 + t1) / 2, 33);
+            const stem1 = rightWall((t0 + t1) / 2, 57);
+            line(ctx, stem0.x, stem0.y, stem1.x, stem1.y, '#7bd98c');
+            for (let k = 0; k < 4; k++)
+            {
+                const p = rightWall((t0 + t1) / 2 + (k % 2 === 0 ? -0.35 : 0.35), 39 + k * 5);
+                ellipse(ctx, p.x, p.y, 4, 2, k % 2 === 0 ? '#53b86d' : '#9ff0b8');
+            }
+            const bloom = rightWall((t0 + t1) / 2, 58);
+            ellipse(ctx, bloom.x, bloom.y, 4, 4, idx === 0 ? '#b48cff' : '#ffd87a');
+            ellipse(ctx, bloom.x, bloom.y, 2, 2, '#fff5e6');
+        }
+        else
+        {
+            // 2036-2046: Stepped Art-Deco gold-framed celestial frescoes.
+            poly(ctx, [rightWall(t0, 28), rightWall(t1, 28), rightWall(t1, 67), rightWall(t0, 67)], '#f0c060');
+            poly(ctx, [rightWall(t0 + 0.1, 30), rightWall(t1 - 0.1, 30), rightWall(t1 - 0.1, 65), rightWall(t0 + 0.1, 65)], '#0b122b');
+            const center = rightWall((t0 + t1) / 2, 48);
+            if (idx === 0)
+            {
+                // Astrolabe & ringed world painting.
+                ellipse(ctx, center.x, center.y, 8, 8, '#1b2b59');
+                ellipse(ctx, center.x, center.y, 5, 5, '#f0c060');
+                ellipse(ctx, center.x - 1, center.y - 1, 3, 3, '#ffe7a8');
+                line(ctx, center.x - 12, center.y + 4, center.x + 12, center.y - 4, '#8fd6ff');
+            }
+            else
+            {
+                // Constellation star-chart.
+                const pts = [
+                    rightWall(t0 + 0.35, 56),
+                    rightWall(t0 + 0.75, 45),
+                    rightWall(t0 + 1.15, 54),
+                    rightWall(t1 - 0.35, 40)
+                ];
+                polyline(ctx, pts, '#f0c060', false);
+                for (const p of pts) ellipse(ctx, p.x, p.y, 2, 2, '#ffe7a8');
+            }
+        }
+    }
+
+    // Center wall screen frame (animated content drawn by Wing.drawScreen()).
+    poly(ctx, [rightWall(4.15, 25), rightWall(7.85, 25), rightWall(7.85, 71), rightWall(4.15, 71)], theme.screenFrame);
+    if (wingId === '2006-2015')
+    {
+        // Chunky 2000s bezel highlight + green power LED.
+        const led = rightWall(7.65, 27);
+        rect(ctx, led.x, led.y, 2, 2, '#5dff9d');
+    }
+    else if (wingId === '2036-2046')
+    {
+        // Stepped Art-Deco inner border.
+        poly(ctx, [rightWall(4.25, 27), rightWall(7.75, 27), rightWall(7.75, 69), rightWall(4.25, 69)], '#1a2448');
+    }
+    poly(ctx, [rightWall(4.35, 29), rightWall(7.65, 29), rightWall(7.65, 67), rightWall(4.35, 67)], theme.screenBg);
+
+    // Left wall framed gallery paintings / posters.
+    const leftArt: ReadonlyArray<readonly [number, number, number]> = [[1.25, 2.75, 0], [4.15, 5.65, 1]];
+    for (const [t0, t1, idx] of leftArt)
+    {
+        const frameColor = wingId === '2016-2025' ? '#161b21' : wingId === '2026-2035' ? '#8d9b72' : wingId === '2036-2046' ? '#f0c060' : '#c89752';
+        const matColor = wingId === '2016-2025' ? '#e8eceb' : wingId === '2006-2015' ? '#efe2c6' : theme.wallLeftMotif;
+        const innerColor = wingId === '2006-2015' ? (idx === 0 ? '#4d2c28' : '#263847')
+            : wingId === '2016-2025' ? (idx === 0 ? '#1b4752' : '#2c3947')
+            : wingId === '2026-2035' ? '#142b29'
+            : '#0c132d';
+        poly(ctx, [leftWall(t0, 31), leftWall(t1, 31), leftWall(t1, 65), leftWall(t0, 65)], frameColor);
+        poly(ctx, [leftWall(t0 + 0.1, 33), leftWall(t1 - 0.1, 33), leftWall(t1 - 0.1, 63), leftWall(t0 + 0.1, 63)], matColor);
+        poly(ctx, [leftWall(t0 + 0.22, 36), leftWall(t1 - 0.22, 36), leftWall(t1 - 0.22, 60), leftWall(t0 + 0.22, 60)], innerColor);
+        const c = leftWall((t0 + t1) / 2, 48);
+        if (wingId === '2006-2015')
+        {
+            ellipse(ctx, c.x, c.y - 2, 5, 5, idx === 0 ? '#ffb35c' : '#78c8ff');
+            rect(ctx, c.x - 6, c.y + 3, 12, 5, idx === 0 ? '#7a3b2e' : '#3d5e48');
+        }
+        else if (wingId === '2016-2025')
+        {
+            rect(ctx, c.x - 5, c.y - 5, 10, 5, '#5fd3c4');
+            ellipse(ctx, c.x + 2, c.y + 3, 4, 4, idx === 0 ? '#f0a65a' : '#e8eceb');
+        }
+        else if (wingId === '2026-2035')
+        {
+            ellipse(ctx, c.x, c.y, 6, 4, '#4ca866');
+            ellipse(ctx, c.x, c.y - 2, 3, 3, '#b48cff');
+            px(ctx, c.x, c.y - 2, '#fff5e6');
+        }
+        else
+        {
+            ellipse(ctx, c.x, c.y, 5, 5, accent);
+            ellipse(ctx, c.x + 2, c.y - 1, 4, 4, '#0c132d');
+            px(ctx, c.x - 5, c.y - 6, '#ffe7a8');
+            px(ctx, c.x + 5, c.y + 5, '#8fd6ff');
+        }
+    }
+}
+
+function paintEraFloor (ctx: Ctx, wingId: WingId, theme: RoomTheme): void
+{
+    for (let gx = 0; gx < GRID; gx++)
+    {
+        for (let gy = 0; gy < GRID; gy++)
+        {
+            const pts = [corner(gx, gy), corner(gx + 1, gy), corner(gx + 1, gy + 1), corner(gx, gy + 1)];
+            const alt = (gx + gy) % 2 === 0;
+            poly(ctx, pts, alt ? theme.floorA : theme.floorB);
+            const c = corner(gx + 0.5, gy + 0.5);
+
+            if (wingId === '2006-2015')
+            {
+                // Warm parquet wood planks & brass corner studs.
+                const pA = corner(gx + 0.25, gy + 0.25);
+                const pB = corner(gx + 0.75, gy + 0.75);
+                line(ctx, pA.x, pA.y, pB.x, pB.y, shade(alt ? theme.floorA : theme.floorB, 0.14));
+                if (alt) px(ctx, c.x, c.y, shade(theme.inlay, -0.3));
+            }
+            else if (wingId === '2016-2025')
+            {
+                // Terrazzo mineral flecks on sleek concrete tiles.
+                px(ctx, c.x - 4, c.y, '#5a6673');
+                px(ctx, c.x + 3, c.y - 1, alt ? '#5fd3c4' : '#7b8996');
+                px(ctx, c.x, c.y + 2, '#2a313a');
+            }
+            else if (wingId === '2026-2035')
+            {
+                // Biophilic sandstone & subtle emerald moss / amethyst inlays.
+                if (alt)
+                {
+                    px(ctx, c.x, c.y - 1, '#4ea368');
+                    px(ctx, c.x - 2, c.y, '#3b7d51');
+                    px(ctx, c.x + 2, c.y, '#3b7d51');
+                    px(ctx, c.x, c.y + 1, '#7f6bc4');
+                }
+            }
+            else
+            {
+                // 2036-2046: Cosmic obsidian marble with golden compass-star medallions.
+                if (alt)
+                {
+                    const star = shade(theme.inlay, -0.35);
+                    px(ctx, c.x, c.y - 2, star);
+                    px(ctx, c.x - 3, c.y, star);
+                    px(ctx, c.x + 3, c.y, star);
+                    px(ctx, c.x, c.y + 2, star);
+                    px(ctx, c.x, c.y, '#f0c060');
+                }
+            }
+        }
+    }
+
+    // Era-styled perimeter floor border.
+    const borderColor = shade(theme.inlay, -0.25);
+    const outerLoop: Array<[Pt, Pt]> = [
+        [corner(1, 1), corner(GRID - 1, 1)],
+        [corner(GRID - 1, 1), corner(GRID - 1, GRID - 1)],
+        [corner(GRID - 1, GRID - 1), corner(1, GRID - 1)],
+        [corner(1, GRID - 1), corner(1, 1)]
+    ];
+    for (const [a, b] of outerLoop) line(ctx, a.x, a.y, b.x, b.y, borderColor);
+
+    if (wingId === '2006-2015')
+    {
+        // Classic museum woven carpet border inner line.
+        const innerLoop: Array<[Pt, Pt]> = [
+            [corner(1.25, 1.25), corner(GRID - 1.25, 1.25)],
+            [corner(GRID - 1.25, 1.25), corner(GRID - 1.25, GRID - 1.25)],
+            [corner(GRID - 1.25, GRID - 1.25), corner(1.25, GRID - 1.25)],
+            [corner(1.25, GRID - 1.25), corner(1.25, 1.25)]
+        ];
+        for (const [a, b] of innerLoop) line(ctx, a.x, a.y, b.x, b.y, '#8a2b34');
+    }
+    else if (wingId === '2036-2046')
+    {
+        // Golden isometric inner frame & compass points inlaid into the observatory floor.
+        const mid = [corner(3.5, 3.5), corner(7.5, 3.5), corner(7.5, 7.5), corner(3.5, 7.5)];
+        polyline(ctx, mid, shade(theme.inlay, -0.45));
+        for (const pt of mid) { px(ctx, pt.x, pt.y, '#f0c060'); px(ctx, pt.x, pt.y - 1, '#ffe7a8'); }
+    }
+
+    // Wall-base illuminated trim strip (era-matched color!).
+    line(ctx, corner(0, 0).x, corner(0, 0).y - 1, corner(GRID, 0).x, corner(GRID, 0).y - 1, theme.trimGlow);
+    line(ctx, corner(0, 0).x, corner(0, 0).y - 1, corner(0, GRID).x, corner(0, GRID).y - 1, theme.trimGlow);
+    // Floor outer edge.
+    line(ctx, corner(GRID, 0).x, corner(GRID, 0).y, corner(GRID, GRID).x, corner(GRID, GRID).y, theme.floorEdge);
+    line(ctx, corner(0, GRID).x, corner(0, GRID).y, corner(GRID, GRID).x, corner(GRID, GRID).y, theme.floorEdge);
+}
 
 export const EXIT_TILES = { from: 7.6, to: 9.8 };
 
 export function makeRoomBackground (scene: Scene, wing: Wing): void
 {
-    const [floorA, floorB, inlay] = FLOORS[wing.id];
+    const theme = ROOM_THEMES[wing.id];
     const accent = toCss(wing.accent);
     makeTexture(scene, `room-${wing.id}`, 640, 360, (ctx) => {
-        rect(ctx, 0, 0, 640, 360, '#0b0709');
-        const H = WALL_H;
-        // Walls.
-        const rightPts = [corner(0, 0), corner(GRID, 0), rightWall(GRID, H), rightWall(0, H)];
-        const leftPts = [corner(0, GRID), corner(0, 0), leftWall(0, H), leftWall(GRID, H)];
-        wallpaper(ctx, rightPts, '#1c1e33', '#2a2d4a');
-        wallpaper(ctx, leftPts, '#17192b', '#24263f');
-        // Wainscot and cornice.
-        poly(ctx, [corner(0, 0), corner(GRID, 0), rightWall(GRID, 18), rightWall(0, 18)], '#3b2218');
-        poly(ctx, [corner(0, GRID), corner(0, 0), leftWall(0, 18), leftWall(GRID, 18)], '#2f1b13');
-        for (let t = 0.5; t < GRID; t += 1) { poly(ctx, [rightWall(t, 4), rightWall(t + 0.8, 4), rightWall(t + 0.8, 15), rightWall(t, 15)], '#4a2b20'); poly(ctx, [leftWall(t, 4), leftWall(t + 0.8, 4), leftWall(t + 0.8, 15), leftWall(t, 15)], '#3b2218'); }
-        poly(ctx, [rightWall(0, 18), rightWall(GRID, 18), rightWall(GRID, 20), rightWall(0, 20)], '#a87850');
-        poly(ctx, [leftWall(0, 18), leftWall(GRID, 18), leftWall(GRID, 20), leftWall(0, 20)], '#8a6040');
-        poly(ctx, [rightWall(0, H - 4), rightWall(GRID, H - 4), rightWall(GRID, H), rightWall(0, H)], '#59362e');
-        poly(ctx, [leftWall(0, H - 4), leftWall(GRID, H - 4), leftWall(GRID, H), leftWall(0, H)], '#4a2b24');
-        // Corner pillar.
-        poly(ctx, [rightWall(-0.15, 0), rightWall(0.35, 0), rightWall(0.35, H + 6), rightWall(-0.15, H + 6)], '#4a342a');
-        // Murals on the right wall.
-        for (const [t0, t1] of [[1.2, 3.2], [8.6, 10.2]] as const)
-        {
-            poly(ctx, [rightWall(t0, 30), rightWall(t1, 30), rightWall(t1, 66), rightWall(t0, 66)], '#a87850');
-            poly(ctx, [rightWall(t0 + 0.15, 33), rightWall(t1 - 0.15, 33), rightWall(t1 - 0.15, 63), rightWall(t0 + 0.15, 63)], shade(accent, -0.6));
-            for (let k = 0; k < 4; k++) { const p = rightWall(t0 + 0.4 + k * 0.35, 40 + (k % 2) * 10); ellipse(ctx, p.x, p.y, 2 + (k % 2), 2 + (k % 2), shade(accent, k / 6)); }
-        }
-        // Big screen on the right wall (animated content is drawn by the scene).
-        poly(ctx, [rightWall(4.2, 26), rightWall(7.8, 26), rightWall(7.8, 70), rightWall(4.2, 70)], '#2b2028');
-        poly(ctx, [rightWall(4.35, 29), rightWall(7.65, 29), rightWall(7.65, 67), rightWall(4.35, 67)], '#061a1d');
-        // Posters on the left wall.
-        for (const [t0, t1] of [[1.3, 2.7], [4.2, 5.6]] as const)
-        {
-            poly(ctx, [leftWall(t0, 32), leftWall(t1, 32), leftWall(t1, 64), leftWall(t0, 64)], '#a87850');
-            poly(ctx, [leftWall(t0 + 0.12, 34), leftWall(t1 - 0.12, 34), leftWall(t1 - 0.12, 62), leftWall(t0 + 0.12, 62)], '#2a2140');
-            const c = leftWall((t0 + t1) / 2, 48);
-            ellipse(ctx, c.x, c.y, 5, 5, accent); ellipse(ctx, c.x, c.y, 2, 2, '#fff1d5');
-        }
-        // Exit arch in the left wall.
+        rect(ctx, 0, 0, 640, 360, theme.backdrop);
+        paintEraWalls(ctx, wing.id, theme);
+        paintEraWainscotAndArchitecture(ctx, wing.id, theme);
+        paintWallArt(ctx, wing.id, theme, accent);
+
+        // Exit portal in the left wall, styled to the era.
         const { from, to } = EXIT_TILES;
-        poly(ctx, [leftWall(from - 0.3, 0), leftWall(to + 0.3, 0), leftWall(to + 0.3, 58), leftWall(from - 0.3, 58)], '#a87850');
-        poly(ctx, [leftWall(from - 0.15, 0), leftWall(to + 0.15, 0), leftWall(to + 0.15, 55), leftWall(from - 0.15, 55)], accent);
-        poly(ctx, [leftWall(from, 0), leftWall(to, 0), leftWall(to, 46), leftWall(from, 46)], '#3a1218');
-        poly(ctx, [leftWall(from + 0.2, 0), leftWall(to - 0.2, 0), leftWall(to - 0.2, 40), leftWall(from + 0.2, 40)], '#7a1f2b');
-        for (let s = 0; s < 4; s++) poly(ctx, [leftWall(from + 0.2, s * 4), leftWall(to - 0.2, s * 4), leftWall(to - 0.2, s * 4 + 2), leftWall(from + 0.2, s * 4 + 2)], '#a8424f');
-        // Floor tiles.
-        for (let gx = 0; gx < GRID; gx++)
+        poly(ctx, [leftWall(from - 0.3, 0), leftWall(to + 0.3, 0), leftWall(to + 0.3, 58), leftWall(from - 0.3, 58)], theme.exitOuter);
+        poly(ctx, [leftWall(from - 0.15, 0), leftWall(to + 0.15, 0), leftWall(to + 0.15, 55), leftWall(from - 0.15, 55)], theme.exitInner);
+        poly(ctx, [leftWall(from, 0), leftWall(to, 0), leftWall(to, 46), leftWall(from, 46)], theme.exitBack);
+        poly(ctx, [leftWall(from + 0.2, 0), leftWall(to - 0.2, 0), leftWall(to - 0.2, 40), leftWall(from + 0.2, 40)], theme.exitCurtain);
+        for (let s = 0; s < 4; s++)
         {
-            for (let gy = 0; gy < GRID; gy++)
-            {
-                const pts = [corner(gx, gy), corner(gx + 1, gy), corner(gx + 1, gy + 1), corner(gx, gy + 1)];
-                poly(ctx, pts, (gx + gy) % 2 ? floorA : floorB);
-                const c = corner(gx + 0.5, gy + 0.5);
-                if ((gx + gy) % 2 === 0) { px(ctx, c.x, c.y - 1, shade(inlay, -0.55)); px(ctx, c.x - 2, c.y, shade(inlay, -0.55)); px(ctx, c.x + 2, c.y, shade(inlay, -0.55)); px(ctx, c.x, c.y + 1, shade(inlay, -0.55)); }
-            }
+            poly(ctx, [leftWall(from + 0.2, s * 4), leftWall(to - 0.2, s * 4), leftWall(to - 0.2, s * 4 + 2), leftWall(from + 0.2, s * 4 + 2)], theme.exitStep);
         }
-        // Inlaid border.
-        for (const [a, b] of [[corner(1, 1), corner(GRID - 1, 1)], [corner(GRID - 1, 1), corner(GRID - 1, GRID - 1)], [corner(GRID - 1, GRID - 1), corner(1, GRID - 1)], [corner(1, GRID - 1), corner(1, 1)]])
-        {
-            line(ctx, a.x, a.y, b.x, b.y, shade(inlay, -0.35));
-        }
-        // Neon strip at the base of the walls.
-        line(ctx, corner(0, 0).x, corner(0, 0).y - 1, corner(GRID, 0).x, corner(GRID, 0).y - 1, '#78f2eb');
-        line(ctx, corner(0, 0).x, corner(0, 0).y - 1, corner(0, GRID).x, corner(0, GRID).y - 1, '#78f2eb');
-        // Floor edge.
-        line(ctx, corner(GRID, 0).x, corner(GRID, 0).y, corner(GRID, GRID).x, corner(GRID, GRID).y, '#3a2a24');
-        line(ctx, corner(0, GRID).x, corner(0, GRID).y, corner(GRID, GRID).x, corner(GRID, GRID).y, '#3a2a24');
+
+        paintEraFloor(ctx, wing.id, theme);
     });
 }
