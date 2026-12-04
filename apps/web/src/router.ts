@@ -10,6 +10,9 @@ export type Route =
     | { name: 'tours' }
     | { name: 'collections' }
     | { name: 'about' }
+    | { name: 'privacy' }
+    | { name: 'legal' }
+    | { name: 'statistics' }
     | { name: 'notfound' };
 
 export function parseRoute (pathname: string): Route
@@ -30,6 +33,9 @@ export function parseRoute (pathname: string): Route
             case 'visites': return { name: 'tours' };
             case 'collections': return { name: 'collections' };
             case 'a-propos': return { name: 'about' };
+            case 'confidentialite': return { name: 'privacy' };
+            case 'mentions-legales': return { name: 'legal' };
+            case 'statistiques': return { name: 'statistics' };
         }
     }
     return { name: 'notfound' };

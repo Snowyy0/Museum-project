@@ -265,6 +265,7 @@ test('MUSEA gives a clear next action and returns focus at a narrow width', asyn
     await expect(page.locator('#game-container canvas')).toBeVisible();
     await dismissCoffee(page);
     const guide = page.getByRole('complementary', { name: 'MUSEA, guide holographique' });
+    await expect(guide).toHaveCount(0);
     const opener = page.getByRole('button', { name: /Parler à MUSEA/ });
     await page.locator('.game-access > summary').click();
     await opener.click();
@@ -349,6 +350,7 @@ test('the game fills the window with the directory closed at desktop and mobile 
     await page.goto('/');
     await expect(page.locator('#game-container canvas')).toBeVisible();
     await dismissCoffee(page);
+    await expect(page.getByRole('complementary', { name: 'MUSEA, guide holographique' })).toHaveCount(0);
     for (const width of [1280, 390])
     {
         await page.setViewportSize({ width, height: 800 });

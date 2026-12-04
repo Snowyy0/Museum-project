@@ -287,7 +287,7 @@ dialog.modal::backdrop { background: rgb(8 4 3 / .72); }
 a:not(.btn), .btn, select {
     min-inline-size: var(--target); min-block-size: var(--target);
 }
-a:not(.btn):not(.site-nav a):not(.brand):not(.skip-link):not(:where(.museum-display-case__link, .museum-itinerary a, .museum-roulette-card a)) {
+a:not(.btn):not(.site-nav a):not(.brand):not(.skip-link):not(:where(.museum-display-case__link, .museum-itinerary a, .museum-roulette-card a, .about-panel__body p a)) {
     display: inline-flex; align-items: center; max-width: 100%; overflow-wrap: anywhere;
 }
 .btn { overflow-wrap: anywhere; }

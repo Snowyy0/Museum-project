@@ -53,7 +53,7 @@ export interface State {
     /** The place the player stands next to in the scene, for highlighting its HTML twin. */
     nearPlace: string | null;
     sceneReady: boolean;
-    audienceConsent: boolean;
+    audienceConsent: boolean | null;
     gallery: { wingId: string; index: number } | null;
     /** Year selected at the wing terminal, or null for every year. */
     yearFilter: number | null;
@@ -67,7 +67,20 @@ const prefersReduced = typeof matchMedia === 'function' && matchMedia('(prefers-
 const prefersContrast = typeof matchMedia === 'function' && matchMedia('(prefers-contrast: more)').matches;
 
 const GUIDE_STORAGE_KEY = 'musea:guide';
+const AUDIENCE_STORAGE_KEY = 'musea:audience:v1';
+const AUDIENCE_CHOICE_TTL = 180 * 24 * 60 * 60 * 1000;
 const DEFAULT_GUIDE = { guideEnabled: true, guideCompact: false, guideFrequency: 'balanced' } as const;
+
+function readAudienceConsent (): boolean | null
+{
+    try
+    {
+        const value = JSON.parse(localStorage.getItem(AUDIENCE_STORAGE_KEY) ?? 'null');
+        return typeof value?.accepted === 'boolean' && Number.isFinite(value.expires) && Date.now() < value.expires
+            ? value.accepted : null;
+    }
+    catch { return null; }
+}
 
 function readGuideSettings (): Pick<Settings, 'guideEnabled' | 'guideCompact' | 'guideFrequency'>
 {
@@ -90,7 +103,7 @@ let state: State = {
     tour: null,
     nearPlace: null,
     sceneReady: false,
-    audienceConsent: false,
+    audienceConsent: readAudienceConsent(),
     gallery: null,
     yearFilter: null,
     announcement: { text: '', seq: 0 },
@@ -122,6 +135,17 @@ export function useStore<T> (select: (state: State) => T): T
     const snapshot = (): T => select(store.get());
     return useSyncExternalStore(store.subscribe, snapshot, snapshot);
 }
+
+export function setAudienceConsent (accepted: boolean): void
+{
+    try { localStorage.setItem(AUDIENCE_STORAGE_KEY, JSON.stringify({ accepted, expires: Date.now() + AUDIENCE_CHOICE_TTL })); }
+    catch { /* The choice still applies to the current visit. */ }
+    store.set({ audienceConsent: accepted });
+}
+
+if (typeof window !== 'undefined') window.addEventListener('storage', (event) => {
+    if (event.key === AUDIENCE_STORAGE_KEY || event.key === null) store.set({ audienceConsent: readAudienceConsent() });
+});
 
 export function updateSettings (patch: Partial<Settings>): void
 {

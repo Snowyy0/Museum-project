@@ -23,7 +23,7 @@ import { RetroComputerModal } from './components/RetroComputerModal';
 import { CuratorPanel } from './components/Curator';
 import { CasinoPanel, spinRoulette, useCasinoReading } from './casino';
 import { useComfortDocument, ComfortBadge } from './comfort';
-import { ListPage, ToursPage, CollectionsPage, AboutPage, NotFoundPage, startTour } from './components/Pages';
+import { ListPage, ToursPage, CollectionsPage, AboutPage, PrivacyPage, LegalPage, StatisticsPage, NotFoundPage, startTour } from './components/Pages';
 
 const PhaserGame = lazy(() => import('./PhaserGame'));
 
@@ -71,6 +71,7 @@ export default function App ()
     const [hasEnteredStage, setHasEnteredStage] = useState(target !== null);
     if (target && !hasEnteredStage) setHasEnteredStage(true);
     const sceneKind = target?.key ?? null;
+    const previousGuidePlace = useRef({ sceneKind, wingId });
     const places = useMemo(() => sceneKind === 'Lobby' ? lobbyPlaces()
         : sceneKind === 'Wing' && wingId ? wingPlaces(wingId)
         : sceneKind === 'Roulette' ? roulettePlaces() : [], [sceneKind, wingId]);
@@ -120,14 +121,17 @@ export default function App ()
         root.dataset.textSize = settings.textScale >= 1.5 ? 'large' : 'normal';
     }, [settings]);
 
-    // Context for MUSEA when the visitor changes place.
+    // Offer arrival advice after navigating, without opening the guide on page load.
     useEffect(() => {
+        const previous = previousGuidePlace.current;
+        const changedPlace = previous.sceneKind !== sceneKind || previous.wingId !== wingId;
+        previousGuidePlace.current = { sceneKind, wingId };
         dismissGuide();
-        if (sceneKind === 'Lobby') guideWelcome();
+        if (changedPlace && sceneKind === 'Lobby') guideWelcome();
         if (wingId)
         {
             store.set((s) => ({ yearFilter: null, visitedWings: s.visitedWings.includes(wingId) ? s.visitedWings : [...s.visitedWings, wingId] }));
-            guideWingEnter(wingId);
+            if (changedPlace) guideWingEnter(wingId);
         }
     }, [sceneKind, wingId]);
 
@@ -229,6 +233,9 @@ export default function App ()
         if (pageName === 'tours') page = <ToursPage onStart={startTour} />;
         else if (pageName === 'collections') page = <CollectionsPage />;
         else if (pageName === 'about') page = <AboutPage />;
+        else if (pageName === 'privacy') page = <PrivacyPage />;
+        else if (pageName === 'legal') page = <LegalPage />;
+        else if (pageName === 'statistics') page = <StatisticsPage />;
         else if (pageName === 'list' || exhibit) page = <ListPage />;
         else page = <NotFoundPage />;
     }

@@ -6,4 +6,5 @@ playwright-report
 test-results
 .env
 .tools
+.wrangler/
 packages/dlang-vm/build

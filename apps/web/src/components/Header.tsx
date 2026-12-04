@@ -4,7 +4,7 @@ const NAV: Array<{ href: string; label: string; match: Route['name'][] }> = [
     { href: '/expositions', label: 'Expositions', match: ['list', 'wing', 'exhibit'] },
     { href: '/visites', label: 'Visites guidées', match: ['tours'] },
     { href: '/collections', label: 'Collections', match: ['collections'] },
-    { href: '/a-propos', label: 'À propos', match: ['about'] }
+    { href: '/a-propos', label: 'À propos', match: ['about', 'privacy', 'legal', 'statistics'] }
 ];
 
 export function Logo ()
