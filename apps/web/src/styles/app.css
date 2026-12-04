@@ -151,6 +151,12 @@ main.game-main { flex: 1 1 0; min-height: 0; width: 100%; max-width: none; paddi
 .stage-hud > * { pointer-events: auto; }
 .stage-hud .guide { justify-self: start; max-height: min(34dvh, 260px); overflow: auto; overscroll-behavior: contain; }
 .guide--compact { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.guide__head { display: flex; align-items: center; gap: var(--space-2); }
+.guide__avatar {
+    flex: none; width: 28px; height: 42px; display: grid; place-items: center;
+    border: 1px solid var(--color-focus); background: #071317;
+}
+.guide__avatar img { width: 22px; height: 37px; image-rendering: pixelated; }
 .guide__name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-family: var(--font-pixel); font-size: .7rem; color: var(--color-focus); margin: 0; }
 .guide__name span { color: var(--color-muted); font-family: var(--font-body); font-size: .85rem; font-weight: 400; }
 .guide__text { margin: 0; max-width: var(--measure); }
@@ -274,8 +280,10 @@ dialog.modal::backdrop { background: rgb(8 4 3 / .72); }
 
 [hidden] { display: none !important; }
 @media (max-width: 620px) {
-    .game-access .below { max-height: min(42dvh, 660px); }
+    .game-access .below { max-height: min(32dvh, 250px); }
     .stage-hud { grid-template-columns: minmax(0, 1fr); }
+    .stage-hud .guide { max-height: min(26dvh, 200px); }
+    .guide__avatar { display: none; }
     .meter { grid-column: 1; padding: var(--space-2) var(--space-3); }
 }
 @media (max-width: 480px) {

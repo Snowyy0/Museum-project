@@ -3,6 +3,7 @@ import { exhibitsInWing, getWing, type Exhibit, type Wing as WingInfo, type Wing
 import { catalogue } from '@musea/shared/content';
 import { ExploreScene } from './ExploreScene';
 import { Player } from '../objects/Player';
+import { SpeechBubble, wingIntroText } from '../objects/SpeechBubble';
 import { corner, rightWall, leftWall, screenDirToGrid, GRID } from '../iso';
 import { CASE } from '../art/props';
 import { EXIT_TILES } from '../art/backgrounds';
@@ -44,6 +45,7 @@ export class Wing extends ExploreScene
 {
     private wing!: WingInfo;
     private theme!: RoomTheme;
+    private totalRooms = 1;
     private gallery = 0;
     private gx = SPAWN.gx;
     private gy = SPAWN.gy;
@@ -51,6 +53,7 @@ export class Wing extends ExploreScene
     private screenFx!: GameObjects.Graphics;
     private neon!: GameObjects.Graphics;
     private miniMusea!: GameObjects.Sprite;
+    private speechBubble!: SpeechBubble;
     private screenPhase = 0;
     private yearFilter: number | null | undefined = undefined;
     private syncing = false;
@@ -85,8 +88,9 @@ export class Wing extends ExploreScene
 
         this.decorateWalls();
         const exhibits = exhibitsInWing(catalogue, wing.id);
+        this.totalRooms = galleryCount(exhibits.length);
         this.buildCases(galleryExhibits(exhibits, this.gallery));
-        this.addGallerySigns(galleryCount(exhibits.length));
+        this.addGallerySigns(this.totalRooms);
         this.buildFurniture();
 
         const places = wingPlaces(this.wing.id);
@@ -133,8 +137,15 @@ export class Wing extends ExploreScene
         if (data.focusExhibit) this.focusExhibit(data.focusExhibit);
 
         this.syncing = true;
+        this.introduce();
         this.onStore(store.get());
         this.syncing = false;
+    }
+
+    introduce (): void
+    {
+        if (!this.wing) return;
+        this.speechBubble?.show(wingIntroText(this.wing, this.gallery, this.totalRooms, store.get().restored));
     }
 
     private addGallerySigns (total: number): void
@@ -390,6 +401,7 @@ export class Wing extends ExploreScene
         this.miniMusea.play('musea-idle');
         this.addAmbient({ targets: this.miniMusea, y: pc.y - 6, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.flicker(this.miniMusea, 0.9);
+        this.speechBubble = new SpeechBubble(this, { anchorX: pc.x, anchorY: pc.y - 54, maxWidth: 224, align: 'left', depth: 9600 });
 
         if (!this.hasRetroPc())
         {
@@ -426,7 +438,10 @@ export class Wing extends ExploreScene
                 view.marker.setVisible(this.yearFilter !== null && match);
             }
         }
-        this.miniMusea?.play(!this.reduced && s.guide.message ? 'musea-talk' : 'musea-idle', true);
+        if (!s.settings.guideEnabled) this.speechBubble?.hide(true);
+        const bubbleShown = this.speechBubble?.isVisible() ?? false;
+        const effectiveMood = s.mascotMood !== 'idle' ? s.mascotMood : bubbleShown || s.guide.message ? 'talk' : 'idle';
+        this.miniMusea?.play(this.reduced ? 'musea-idle' : `musea-${effectiveMood}`, true);
     }
 
     /** The memory comes back: colour returns to the artwork, with sparkles unless effects are reduced. */

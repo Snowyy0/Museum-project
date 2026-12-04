@@ -23,6 +23,7 @@ import { RetroComputerModal } from './components/RetroComputerModal';
 import { CuratorPanel } from './components/Curator';
 import { CasinoPanel, spinRoulette, useCasinoReading } from './casino';
 import { useComfortDocument, ComfortBadge } from './comfort';
+import { ReceptionistModal } from './receptionist';
 import { ListPage, ToursPage, CollectionsPage, AboutPage, NotFoundPage, startTour } from './components/Pages';
 
 const PhaserGame = lazy(() => import('./PhaserGame'));
@@ -37,6 +38,7 @@ export default function App ()
     const [helpOpen, setHelpOpen] = useState(false);
     const [coffeeOpen, setCoffeeOpen] = useState(false);
     const [retroPcOpen, setRetroPcOpen] = useState(false);
+    const [receptionistOpen, setReceptionistOpen] = useState(false);
     const gameAccess = useRef<HTMLDetailsElement>(null);
     const [fullScreen, setFullScreen] = useState(false);
     const [paths, setPaths] = useState({ current: pathname, previous: '', plaqueReturn: '/expositions' });
@@ -92,7 +94,7 @@ export default function App ()
     };
 
     useEffect(() => {
-        if ((routeName !== 'lobby' && routeName !== 'wing' && routeName !== 'list') || settingsOpen || helpOpen || coffeeOpen
+        if ((routeName !== 'lobby' && routeName !== 'wing' && routeName !== 'list') || settingsOpen || helpOpen || coffeeOpen || receptionistOpen
             || !settings.guideEnabled || settings.guideFrequency === 'discreet') return;
         const delay = settings.guideFrequency === 'chatty' ? 15000 : 30000;
         let timer: number;
@@ -109,7 +111,7 @@ export default function App ()
             for (const event of events) window.removeEventListener(event, reset);
             document.removeEventListener('visibilitychange', reset);
         };
-    }, [routeName, wingId, settingsOpen, helpOpen, coffeeOpen, settings.guideEnabled, settings.guideFrequency]);
+    }, [routeName, wingId, settingsOpen, helpOpen, coffeeOpen, receptionistOpen, settings.guideEnabled, settings.guideFrequency]);
 
     // Settings → document attributes.
     useEffect(() => {
@@ -143,8 +145,12 @@ export default function App ()
         switch (cmd)
         {
             case 'talk': guideTalk(wingId); break;
+            case 'reception': setReceptionistOpen(true); break;
             case 'coffee': openCafe(() => setCoffeeOpen(true)); break;
-            case 'retro-pc': setRetroPcOpen(true); break;
+            case 'retro-pc':
+                if (wingId !== '2006-2015') navigate('/ailes/2006-2015');
+                setRetroPcOpen(true);
+                break;
             case 'start-tour': startTour(catalogue.tours[0]?.id ?? ''); break;
             case 'all-years':
                 store.set({ yearFilter: null });
@@ -203,7 +209,7 @@ export default function App ()
 
     // Phaser → React events, always calling the latest handlers.
     const onInteract = useEffectEvent((id: string) => {
-        if (id === 'gallery-previous' || id === 'gallery-next') runCommand(id);
+        if (id === 'reception' || id === 'gallery-previous' || id === 'gallery-next') runCommand(id);
         else activate(id);
     });
     const onGameCommand = useEffectEvent(onCommand);
@@ -248,6 +254,7 @@ export default function App ()
                 <div className="stage-wrap" hidden={!target}>
                     {target && <div className="game-tools">
                         <ComfortBadge />
+                        <button type="button" className="btn btn--small" onClick={() => setReceptionistOpen(true)}>MUSEA · Accueil</button>
                         {document.fullscreenEnabled && <button type="button" className="btn btn--small" aria-pressed={fullScreen}
                             onClick={() => void toggleFullscreen()}>{fullScreen ? 'Quitter le plein écran' : 'Plein écran'}</button>}
                         <details className="game-access" key={wingId ?? sceneKind} ref={gameAccess}>
@@ -288,16 +295,27 @@ export default function App ()
                         </div>
                         <TourBar />
                         <div className="stage-hud">
-                            <GuidePanel onAction={onGuideAction} />
+                            <GuidePanel onAction={onGuideAction} onOpenChat={() => setReceptionistOpen(true)} />
                             <MemoryMeter />
                         </div>
                     </div>
                 </div>
                 {!target && <ComfortBadge />}
                 {page}
-                {!target && !exhibit && <GuidePanel onAction={onGuideAction} />}
+                {!target && !exhibit && <GuidePanel onAction={onGuideAction} onOpenChat={() => setReceptionistOpen(true)} />}
                 {route.name === 'exhibit' && exhibit && <PlaquePanel key={exhibit.id} exhibit={exhibit} onClose={closePlaque} />}
             </main>
+            {receptionistOpen && (
+                <ReceptionistModal
+                    location={sceneKind === 'Lobby' ? 'lobby' : sceneKind === 'Wing' ? 'wing' : sceneKind === 'Roulette' ? 'roulette' : routeName === 'list' ? 'list' : 'other'}
+                    wingId={wingId}
+                    onClose={() => setReceptionistOpen(false)}
+                    onAction={({ href, command }) => {
+                        if (href) navigate(href);
+                        else if (command) runCommand(command);
+                    }}
+                />
+            )}
             {settingsOpen && <SettingsDialog scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} onClose={() => setSettingsOpen(false)} onRecallGuide={() => {
                 setSettingsOpen(false);
                 updateSettings({ guideEnabled: true, guideCompact: false });

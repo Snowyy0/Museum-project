@@ -437,3 +437,31 @@ test('the Litha café brews the chosen drink only when the visitor enters it', a
     // The café's curator follows the drink, as before.
     await expect(page.getByRole('dialog', { name: 'Pause café avec le conservateur' })).toBeVisible();
 });
+
+test('MUSEA interactive AI receptionist answers in French, offers grounded actions, and fits 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('**/api/receptionist', (route) => route.fulfill({
+        status: 503,
+        json: { error: 'MODEL_UNAVAILABLE' }
+    }));
+    await page.goto('/');
+    await expect(page.locator('#game-container canvas')).toBeVisible();
+    await dismissCoffee(page);
+
+    await page.getByRole('button', { name: 'MUSEA · Accueil' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Accueil · Discuter avec MUSEA' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('réceptionniste holographique');
+
+    const input = dialog.getByLabel('Pose une question à MUSEA');
+    await input.fill('Parle-moi de 2032');
+    await dialog.getByRole('button', { name: 'Envoyer' }).click();
+
+    await expect(dialog).toContainText('Le banc des graines');
+    await expect(dialog).toContainText('Mode local · IA hors ligne');
+    expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+
+    await dialog.getByRole('button', { name: /Ouvrir « Le banc des graines »/ }).click();
+    await expect(page).toHaveURL(new RegExp(seed + '$'));
+    await expect(page.getByRole('dialog', { name: 'Le banc des graines' })).toBeVisible();
+});

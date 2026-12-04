@@ -1,7 +1,9 @@
 import { BlendModes, type GameObjects } from 'phaser';
 import { WINGS } from '@musea/shared';
+import type { MascotMood } from '@musea/shared/receptionist';
 import { ExploreScene } from './ExploreScene';
 import { Player } from '../objects/Player';
+import { SpeechBubble, lobbyIntroText } from '../objects/SpeechBubble';
 import { LOBBY_DOOR_X, LOBBY_FLOOR_Y } from '../art/backgrounds';
 import { lobbyPlaces } from '../../places';
 import { store, type State } from '../../state/store';
@@ -25,6 +27,9 @@ const COLLIDERS: Box[] = [
 export class Lobby extends ExploreScene
 {
     private musea!: GameObjects.Sprite;
+    private moodBadge!: GameObjects.Text;
+    private speechBubble!: SpeechBubble;
+    private lastMood: MascotMood = 'idle';
 
     constructor ()
     {
@@ -75,6 +80,11 @@ export class Lobby extends ExploreScene
         this.musea.play('musea-idle');
         this.addAmbient({ targets: this.musea, y: 190, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.flicker(this.musea, 0.92);
+        this.moodBadge = this.add.text(320, 102, '', {
+            fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#78f2eb', backgroundColor: '#121016', padding: { x: 4, y: 3 }
+        }).setOrigin(0.5).setDepth(215).setVisible(false);
+        this.speechBubble = new SpeechBubble(this, { anchorX: 320, anchorY: 102, maxWidth: 204, align: 'center', depth: 9600 });
+        this.lastMood = 'idle';
         this.addEmitter(this.add.particles(320, 210, 'sparkle', {
             x: { min: -24, max: 24 }, lifespan: 1500, speedY: { min: -30, max: -12 }, scale: { start: 0.6, end: 0 },
             alpha: { start: 0.8, end: 0 }, tint: 0x78f2eb, frequency: 220, blendMode: BlendModes.ADD
@@ -131,7 +141,13 @@ export class Lobby extends ExploreScene
         this.player.face(0, fromIndex >= 0 ? 1 : -1);
         this.player.face(0, 0);
 
+        this.introduce(data?.from);
         this.onStore(store.get());
+    }
+
+    introduce (from?: string): void
+    {
+        this.speechBubble?.show(lobbyIntroText(from, store.get().restored.length));
     }
 
     protected onDigit (n: number): void
@@ -143,8 +159,41 @@ export class Lobby extends ExploreScene
     {
         if (!s) return;
         super.onStore(s);
-        const talking = !this.reduced && s.guide.message !== null;
-        this.musea?.play(talking ? 'musea-talk' : 'musea-idle', true);
+        if (!s.settings.guideEnabled) this.speechBubble?.hide(true);
+        const bubbleShown = this.speechBubble?.isVisible() ?? false;
+        const effectiveMood: MascotMood = s.mascotMood !== 'idle'
+            ? s.mascotMood
+            : s.nearPlace === 'musea' ? 'wave'
+            : bubbleShown || s.guide.message !== null ? 'talk'
+            : 'idle';
+        const animKey = this.reduced ? 'musea-idle' : `musea-${effectiveMood}`;
+        this.musea?.play(animKey, true);
+
+        const badgeGlyph: Record<MascotMood, string> = {
+            idle: '',
+            wave: '!',
+            talk: '',
+            think: '…',
+            curious: '?',
+            celebrate: '✦'
+        };
+        const glyph = badgeGlyph[effectiveMood];
+        if (this.moodBadge)
+        {
+            this.moodBadge.setText(glyph);
+            this.moodBadge.setColor(effectiveMood === 'celebrate' ? '#ffd38a' : '#78f2eb');
+            this.moodBadge.setVisible(!bubbleShown && glyph.length > 0);
+        }
+        if (effectiveMood === 'celebrate' && this.lastMood !== 'celebrate' && !this.reduced)
+        {
+            const burst = this.add.particles(320, 154, 'sparkle', {
+                speed: { min: 18, max: 62 }, lifespan: 750, scale: { start: 0.9, end: 0 },
+                tint: [0xffd38a, 0x78f2eb, 0xffffff], blendMode: BlendModes.ADD, emitting: false
+            }).setDepth(216);
+            burst.explode(18);
+            this.time.delayedCall(900, () => burst.destroy());
+        }
+        this.lastMood = effectiveMood;
     }
 
     protected playerScreen (): { x: number; y: number }
