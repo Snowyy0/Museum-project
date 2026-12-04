@@ -3,6 +3,7 @@ import { WINGS } from '@musea/shared';
 import type { MascotMood } from '@musea/shared/receptionist';
 import { ExploreScene } from './ExploreScene';
 import { Player } from '../objects/Player';
+import { SpeechBubble, lobbyIntroText } from '../objects/SpeechBubble';
 import { LOBBY_DOOR_X, LOBBY_FLOOR_Y } from '../art/backgrounds';
 import { lobbyPlaces } from '../../places';
 import { store, type State } from '../../state/store';
@@ -27,6 +28,7 @@ export class Lobby extends ExploreScene
 {
     private musea!: GameObjects.Sprite;
     private moodBadge!: GameObjects.Text;
+    private speechBubble!: SpeechBubble;
     private lastMood: MascotMood = 'idle';
 
     constructor ()
@@ -81,6 +83,7 @@ export class Lobby extends ExploreScene
         this.moodBadge = this.add.text(320, 102, '', {
             fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#78f2eb', backgroundColor: '#121016', padding: { x: 4, y: 3 }
         }).setOrigin(0.5).setDepth(215).setVisible(false);
+        this.speechBubble = new SpeechBubble(this, { anchorX: 320, anchorY: 102, maxWidth: 204, align: 'center', depth: 9600 });
         this.lastMood = 'idle';
         this.addEmitter(this.add.particles(320, 210, 'sparkle', {
             x: { min: -24, max: 24 }, lifespan: 1500, speedY: { min: -30, max: -12 }, scale: { start: 0.6, end: 0 },
@@ -138,7 +141,13 @@ export class Lobby extends ExploreScene
         this.player.face(0, fromIndex >= 0 ? 1 : -1);
         this.player.face(0, 0);
 
+        this.introduce(data?.from);
         this.onStore(store.get());
+    }
+
+    introduce (from?: string): void
+    {
+        this.speechBubble?.show(lobbyIntroText(from, store.get().restored.length));
     }
 
     protected onDigit (n: number): void
@@ -150,10 +159,12 @@ export class Lobby extends ExploreScene
     {
         if (!s) return;
         super.onStore(s);
+        if (!s.settings.guideEnabled) this.speechBubble?.hide(true);
+        const bubbleShown = this.speechBubble?.isVisible() ?? false;
         const effectiveMood: MascotMood = s.mascotMood !== 'idle'
             ? s.mascotMood
             : s.nearPlace === 'musea' ? 'wave'
-            : s.guide.message !== null ? 'talk'
+            : bubbleShown || s.guide.message !== null ? 'talk'
             : 'idle';
         const animKey = this.reduced ? 'musea-idle' : `musea-${effectiveMood}`;
         this.musea?.play(animKey, true);
@@ -171,7 +182,7 @@ export class Lobby extends ExploreScene
         {
             this.moodBadge.setText(glyph);
             this.moodBadge.setColor(effectiveMood === 'celebrate' ? '#ffd38a' : '#78f2eb');
-            this.moodBadge.setVisible(glyph.length > 0);
+            this.moodBadge.setVisible(!bubbleShown && glyph.length > 0);
         }
         if (effectiveMood === 'celebrate' && this.lastMood !== 'celebrate' && !this.reduced)
         {

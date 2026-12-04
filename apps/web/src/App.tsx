@@ -209,7 +209,7 @@ export default function App ()
 
     // Phaser → React events, always calling the latest handlers.
     const onInteract = useEffectEvent((id: string) => {
-        if (id === 'gallery-previous' || id === 'gallery-next') runCommand(id);
+        if (id === 'reception' || id === 'gallery-previous' || id === 'gallery-next') runCommand(id);
         else activate(id);
     });
     const onGameCommand = useEffectEvent(onCommand);

@@ -16,10 +16,7 @@ export default function PhaserGame ({ target, description }: Props)
     const game = useRef<Game | null>(null);
     const [ready, setReady] = useState(false);
     const [failed, setFailed] = useState(false);
-    const visible = target !== null;
-    const visibleRef = useRef(visible);
-
-    useEffect(() => { visibleRef.current = visible; }, [visible]);
+    const wasVisibleRef = useRef(false);
 
     useEffect(() => {
         const parent = container.current;
@@ -65,11 +62,17 @@ export default function PhaserGame ({ target, description }: Props)
         if (!g || !ready || failed) return;
         if (target)
         {
+            const reentered = !wasVisibleRef.current;
+            wasVisibleRef.current = true;
             g.resume();
             g.scale.refresh();
-            showScene(g, target);
+            showScene(g, target, reentered);
         }
-        else g.pause();
+        else
+        {
+            wasVisibleRef.current = false;
+            g.pause();
+        }
     }, [target, ready, failed]);
 
     if (failed) return <StageFallback />;

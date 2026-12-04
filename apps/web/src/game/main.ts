@@ -36,7 +36,7 @@ export default function StartGame (parent: HTMLElement): Game
 }
 
 /** Show the current route, retaining the running room when only the plaque changes. */
-export function showScene (game: Game, target: SceneTarget): void
+export function showScene (game: Game, target: SceneTarget, reentered = false): void
 {
     const active = game.scene.getScenes(true).find((scene) => scene instanceof MuseumScene);
     const start = (): void => {
@@ -49,6 +49,12 @@ export function showScene (game: Game, target: SceneTarget): void
         || (active instanceof Wing && active.matches(target.wingId, target.gallery))))
     {
         if (target.key === 'Wing' && target.focusExhibit && active instanceof Wing) active.focusExhibit(target.focusExhibit);
+        if (reentered)
+        {
+            if (active instanceof Lobby && target.key === 'Lobby') active.introduce(target.from);
+            else if (active instanceof Wing) active.introduce();
+            else if (active instanceof CasinoScene) active.introduce();
+        }
         return;
     }
     active.leave(start);

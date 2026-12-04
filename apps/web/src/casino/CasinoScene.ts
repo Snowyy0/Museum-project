@@ -3,7 +3,8 @@ import { catalogue } from '@musea/shared/content';
 import { WINGS } from '@musea/shared';
 import { EventBus } from '../game/EventBus';
 import { MuseumScene } from '../game/scenes/MuseumScene';
-import type { State, Rarity } from '../state/store';
+import { SpeechBubble, rouletteIntroText } from '../game/objects/SpeechBubble';
+import { store, type State, type Rarity } from '../state/store';
 import { pocketAngle, colourOf, announcement, POCKET_DEG, WHEEL_ORDER } from './rules/roulette';
 import { TRACK_R, DEFLECT_R, POCKET_R } from './art';
 import { casino, available, type SpinResult } from './state';
@@ -48,6 +49,8 @@ export class CasinoScene extends MuseumScene
     private card!: GameObjects.Container;
     private bluffCard!: GameObjects.Container;
     private croupier!: GameObjects.Sprite;
+    private miniMusea!: GameObjects.Sprite;
+    private speechBubble!: SpeechBubble;
     private rotorAngle = 0;
     private restingNumber = 0;
     private spinning: SpinResult | null = null;
@@ -119,6 +122,21 @@ export class CasinoScene extends MuseumScene
             fontFamily: FONT, fontSize: '8px', color: '#d9c7a6', backgroundColor: '#121016', padding: { x: 4, y: 4 }, lineSpacing: 4
         }).setOrigin(0.5, 0).setDepth(16);
 
+        // MUSEA hologram cameo on the upper-right rail, greeting visitors on every entry.
+        const mGlow = this.add.image(520, 120, 'glow').setScale(0.75, 1.2).setTint(0x78f2eb).setAlpha(0.28).setBlendMode(BlendModes.ADD).setDepth(44);
+        this.addAmbient({ targets: mGlow, alpha: 0.45, duration: 1100, yoyo: true, repeat: -1 });
+        this.miniMusea = this.add.sprite(520, 138, 'musea', '0').setOrigin(0.5, 1).setScale(1.05).setAlpha(0.92).setDepth(45);
+        this.miniMusea.play(this.reduced ? 'musea-idle' : 'musea-wave');
+        this.addAmbient({ targets: this.miniMusea, y: 134, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.miniMusea.setInteractive({ useHandCursor: true }).on('pointerdown', (pointer: { event?: { target?: unknown } }, _lx: number, _ly: number, event: { stopPropagation?: () => void }) => {
+            if (pointer?.event?.target && pointer.event.target !== this.game.canvas) return;
+            event?.stopPropagation?.();
+            this.speechBubble.hide(true);
+            EventBus.emit('game:interact', 'reception');
+        });
+        this.speechBubble = new SpeechBubble(this, { anchorX: 520, anchorY: 88, maxWidth: 204, align: 'left', depth: 9600 });
+        this.introduce();
+
         // Roue du Confort: a small wheel of accessibility profiles, each slice as wide as its chance.
         this.comfortTurning = false;
         this.comfortSlices = this.add.graphics();
@@ -135,7 +153,7 @@ export class CasinoScene extends MuseumScene
         this.rotor.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.interact());
         this.input.on('pointerdown', () => this.game.canvas.parentElement?.focus({ preventScroll: true }));
         const offs = [
-            casinoBus.on('spin', (result) => this.spin(result)),
+            casinoBus.on('spin', (result) => { this.speechBubble?.hide(true); this.spin(result); }),
             casinoBus.on('bluff-deal', () => this.dealBluff()),
             casinoBus.on('bluff-reveal', (r) => this.revealBluff(r)),
             casinoBus.on('feedback', (event: FeedbackEvent) => feedback(this, event)),
@@ -158,6 +176,11 @@ export class CasinoScene extends MuseumScene
         this.setTokens(false);
     }
 
+    introduce (): void
+    {
+        this.speechBubble?.show(rouletteIntroText(store.get().balance));
+    }
+
     protected interact (): void
     {
         if (!this.leaving) EventBus.emit('game:interact', 'spin');
@@ -177,6 +200,10 @@ export class CasinoScene extends MuseumScene
     {
         super.onStore(s);
         this.setTokens(true);
+        if (!s.settings.guideEnabled) this.speechBubble?.hide(true);
+        const bubbleShown = this.speechBubble?.isVisible() ?? false;
+        const effectiveMood = s.mascotMood !== 'idle' ? s.mascotMood : bubbleShown ? 'wave' : 'idle';
+        this.miniMusea?.play(this.reduced ? 'musea-idle' : `musea-${effectiveMood}`, true);
     }
 
     /** Between spins the rotor keeps turning slowly, carrying the ball in its pocket. */
