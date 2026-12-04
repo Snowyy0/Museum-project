@@ -17,6 +17,6 @@ La scène occupe la fenêtre. **Plein écran** masque aussi les barres du naviga
 
 ### Conservateur facultatif
 
-Configure `OPENROUTER_API_KEY` comme secret serveur sur Cloudflare Pages ou Vercel. La fonction `/api/curator` utilise `openrouter/free` pour choisir un identifiant d’exposition parmi les candidats autorisés. Le navigateur reçoit une phrase construite à partir du catalogue. Si le modèle est indisponible ou si la clé manque, le conservateur affiche une suggestion locale.
+Configure `OPENROUTER_API_KEY` comme secret serveur sur Cloudflare Pages ou Vercel. La fonction `/api/curator` utilise `openrouter/free` pour choisir un identifiant d’exposition parmi les candidats autorisés. Le navigateur reçoit une phrase construite à partir du catalogue. Si le modèle est indisponible ou si la clé manque, le conservateur affiche une suggestion locale. La même clé sert à `/api/adapt` : la Roue du Confort du Salon des Probabilités y fait réécrire les plaques (l’essentiel en points, « Facile à lire », script d’écoute). La réponse n’est gardée que si elle reste fidèle à la plaque ; sinon une version locale, étiquetée, s’affiche.
 
 Pour lancer l’application en local, utilise `npm ci` puis `npm run dev`. Pour vérifier le build, utilise `npm run build`. Le projet peut être publié sur Cloudflare Pages avec le dossier `apps/web/dist` et le répertoire `functions` à la racine. La configuration Vercel est également disponible à la racine.

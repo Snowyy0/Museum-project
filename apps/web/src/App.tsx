@@ -22,6 +22,7 @@ import { Modal } from './components/Modal';
 import { RetroComputerModal } from './components/RetroComputerModal';
 import { CuratorPanel } from './components/Curator';
 import { CasinoPanel, spinRoulette, useCasinoReading } from './casino';
+import { useComfortDocument, ComfortBadge } from './comfort';
 import { ListPage, ToursPage, CollectionsPage, AboutPage, NotFoundPage, startTour } from './components/Pages';
 
 const PhaserGame = lazy(() => import('./PhaserGame'));
@@ -59,6 +60,8 @@ export default function App ()
     const focusExhibit = exhibit?.id;
     // Reading plaques teaches Le Croupier what the visitor likes (casino module).
     useCasinoReading(focusExhibit);
+    // Comfort profile on the whole page, and the in-browser signals of the Roue du Confort.
+    useComfortDocument();
     const routeName = route.name;
     const target = useMemo<SceneTarget | null>(() =>
         routeName === 'lobby' ? { key: 'Lobby', from: fromPath }
@@ -244,6 +247,7 @@ export default function App ()
             <main id="contenu" className={target ? 'game-main' : undefined} tabIndex={-1}>
                 <div className="stage-wrap" hidden={!target}>
                     {target && <div className="game-tools">
+                        <ComfortBadge />
                         {document.fullscreenEnabled && <button type="button" className="btn btn--small" aria-pressed={fullScreen}
                             onClick={() => void toggleFullscreen()}>{fullScreen ? 'Quitter le plein écran' : 'Plein écran'}</button>}
                         <details className="game-access" key={wingId ?? sceneKind} ref={gameAccess}>
@@ -289,6 +293,7 @@ export default function App ()
                         </div>
                     </div>
                 </div>
+                {!target && <ComfortBadge />}
                 {page}
                 {!target && !exhibit && <GuidePanel onAction={onGuideAction} />}
                 {route.name === 'exhibit' && exhibit && <PlaquePanel key={exhibit.id} exhibit={exhibit} onClose={closePlaque} />}

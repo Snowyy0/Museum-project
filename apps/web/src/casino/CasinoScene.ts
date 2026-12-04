@@ -1,4 +1,4 @@
-import { BlendModes, type GameObjects } from 'phaser';
+import { BlendModes, Geom, type GameObjects } from 'phaser';
 import { catalogue } from '@musea/shared/content';
 import { WINGS } from '@musea/shared';
 import { EventBus } from '../game/EventBus';
@@ -10,6 +10,8 @@ import { casino, available, type SpinResult } from './state';
 import { casinoBus } from './bus';
 import { feedback, pop, type FeedbackEvent } from './feel';
 import { dealBluff, answerBluff, rebet, clearBets } from './actions';
+import { spinComfort, comfortProbabilities } from './comfortSpin';
+import { comfort, slices, PRESETS, type PresetId } from '../comfort';
 
 const C = { x: 228, y: 172 };
 const FONT = '"Press Start 2P"';
@@ -22,8 +24,10 @@ const CASINO_KEYS: Record<string, () => void> = {
     v: () => void answerBluff(true),
     b: () => void answerBluff(false),
     x: rebet,
-    c: clearBets
+    c: clearBets,
+    a: () => void spinComfort()
 };
+const COMFORT = { x: 58, y: 118, r: 36 };
 
 /**
  * Salon des Probabilités: a real single-zero roulette. The rotor turns clockwise, the croupier
@@ -49,6 +53,10 @@ export class CasinoScene extends MuseumScene
     private spinning: SpinResult | null = null;
     private shownTokens = -1;
     private jackpotBanner: GameObjects.Text | null = null;
+    private comfortWheel!: GameObjects.Container;
+    private comfortSlices!: GameObjects.Graphics;
+    private comfortLabel!: GameObjects.Text;
+    private comfortTurning = false;
 
     constructor ()
     {
@@ -111,6 +119,18 @@ export class CasinoScene extends MuseumScene
             fontFamily: FONT, fontSize: '8px', color: '#d9c7a6', backgroundColor: '#121016', padding: { x: 4, y: 4 }, lineSpacing: 4
         }).setOrigin(0.5, 0).setDepth(16);
 
+        // Roue du Confort: a small wheel of accessibility profiles, each slice as wide as its chance.
+        this.comfortTurning = false;
+        this.comfortSlices = this.add.graphics();
+        this.comfortWheel = this.add.container(COMFORT.x, COMFORT.y, [this.comfortSlices]).setDepth(18).setAngle(comfort.get().wheel.rotation);
+        this.add.circle(COMFORT.x, COMFORT.y, 6, 0xa87850).setStrokeStyle(1, 0x121016).setDepth(19);
+        this.add.triangle(COMFORT.x, COMFORT.y - COMFORT.r - 3, -5, -6, 5, -6, 0, 5, 0xffd38a).setStrokeStyle(1, 0x121016).setDepth(19);
+        this.add.text(COMFORT.x, COMFORT.y - COMFORT.r - 18, 'CONFORT · A', { fontFamily: FONT, fontSize: '8px', color: '#9ff0b8', backgroundColor: '#121016', padding: { x: 2, y: 2 } }).setOrigin(0.5).setDepth(19);
+        this.comfortLabel = this.add.text(COMFORT.x, COMFORT.y + COMFORT.r + 10, '', { fontFamily: FONT, fontSize: '8px', color: '#fff1d5', backgroundColor: '#121016', padding: { x: 2, y: 2 } }).setOrigin(0.5, 0).setDepth(19);
+        this.drawComfort(comfort.get().wheel.frozen ?? comfortProbabilities());
+        this.showComfortProfile();
+        this.comfortSlices.setInteractive(new Geom.Circle(0, 0, COMFORT.r), Geom.Circle.Contains).on('pointerdown', () => void spinComfort());
+
         // Clicking the wheel launches the ball; any click gives the stage the keyboard (without scrolling).
         this.rotor.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.interact());
         this.input.on('pointerdown', () => this.game.canvas.parentElement?.focus({ preventScroll: true }));
@@ -119,12 +139,20 @@ export class CasinoScene extends MuseumScene
             casinoBus.on('bluff-deal', () => this.dealBluff()),
             casinoBus.on('bluff-reveal', (r) => this.revealBluff(r)),
             casinoBus.on('feedback', (event: FeedbackEvent) => feedback(this, event)),
-            casino.subscribe(() => this.setTokens(true))
+            casino.subscribe(() => this.setTokens(true)),
+            casinoBus.on('comfort-spin', (spin) => this.spinComfortWheel(spin)),
+            comfort.subscribe(() => {
+                if (this.comfortTurning) return;
+                const c = comfort.get();
+                this.drawComfort(c.wheel.frozen ?? comfortProbabilities());
+                this.showComfortProfile();
+            })
         ];
         this.events.once('shutdown', () => {
             offs.forEach((off) => off());
             // Leaving mid-spin: the HTML table must not wait for an animation that will never end.
             if (this.spinning) casinoBus.emit('spin-done', this.spinning.operationId);
+            if (this.comfortTurning) casinoBus.emit('comfort-done');
             this.spinning = null;
         });
         this.setTokens(false);
@@ -389,6 +417,53 @@ export class CasinoScene extends MuseumScene
         this.time.delayedCall(3000, () => rain.destroy());
         pop(this, banner);
         this.time.delayedCall(2600, () => { if (this.jackpotBanner === banner) { banner.destroy(); this.jackpotBanner = null; } });
+    }
+
+    /** Slices of the Roue du Confort, clockwise from the pointer at the top. */
+    private drawComfort (p: Record<PresetId, number>): void
+    {
+        const g = this.comfortSlices.clear();
+        for (const slice of slices(p))
+        {
+            const a0 = ((slice.start - 90) * Math.PI) / 180;
+            const a1 = ((slice.end - 90) * Math.PI) / 180;
+            g.fillStyle(Number.parseInt(PRESETS[slice.id].colour.slice(1), 16)).slice(0, 0, COMFORT.r, a0, a1, false).fillPath();
+            g.lineStyle(1, 0x121016).slice(0, 0, COMFORT.r, a0, a1, false).strokePath();
+        }
+        g.lineStyle(2, 0x3b2218).strokeCircle(0, 0, COMFORT.r + 1);
+    }
+
+    private showComfortProfile (): void
+    {
+        const active = comfort.get().active;
+        this.comfortLabel.setText(active ? PRESETS[active].short : 'NORMAL');
+    }
+
+    /** Turn the comfort wheel to the rotation the spin chose, then tell the HTML table. */
+    private spinComfortWheel (spin: { rotation: number; probabilities: Record<PresetId, number>; landed: PresetId; duration: number }): void
+    {
+        this.comfortTurning = true;
+        this.drawComfort(spin.probabilities);
+        this.tweens.killTweensOf(this.comfortWheel);
+        this.comfortLabel.setText('…');
+        const done = (): void => {
+            this.comfortWheel.setAngle(spin.rotation);
+            this.comfortTurning = false;
+            this.comfortLabel.setText(PRESETS[spin.landed].short);
+            if (!this.reduced) pop(this, this.comfortLabel);
+            this.croupier.play('croupier-deal');
+            casinoBus.emit('comfort-done');
+        };
+        if (this.reduced || spin.duration === 0) { done(); return; }
+        // Same four turns as the HTML wheel, from where the scene's wheel stands now.
+        const start = spin.rotation - (((spin.rotation - this.comfortWheel.angle) % 360 + 360) % 360) - 4 * 360;
+        const state = { u: 0 };
+        // Phaser wraps `angle`; tween a plain number and apply it so the wheel makes its full turns.
+        this.tweens.add({
+            targets: state, u: 1, duration: spin.duration, ease: 'Cubic.easeOut',
+            onUpdate: () => this.comfortWheel.setAngle(start + (spin.rotation - start) * state.u),
+            onComplete: done
+        });
     }
 
     /** Vrai ou Bluff: the Croupier deals a face-down card on the table. Ends exactly at its rest pose. */

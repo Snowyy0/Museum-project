@@ -1,4 +1,5 @@
 import type { SpinResult } from './state';
+import type { PresetId } from '../comfort';
 import type { FeedbackEvent } from './feedbackEvents';
 
 // Events between the casino's HTML table and its Phaser scene. Same shape as the museum EventBus,
@@ -12,6 +13,9 @@ type CasinoEvents = {
     'bluff-deal': [];
     'bluff-reveal': [outcome: { truth: boolean; correct: boolean; staked: boolean }];
     'feedback': [event: FeedbackEvent];
+    /** Roue du Confort: turn the scene's wheel to this rotation, then answer comfort-done. */
+    'comfort-spin': [spin: { rotation: number; probabilities: Record<PresetId, number>; landed: PresetId; duration: number }];
+    'comfort-done': [];
 };
 
 const events = new EventTarget();

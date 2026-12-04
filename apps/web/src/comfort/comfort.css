@@ -1,0 +1,42 @@
+/* Comfort profiles (Roue du Confort). Fonts are self-hosted (OFL), loaded only when a profile uses them. */
+.comfort-badge {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0;
+    padding: var(--space-1) var(--space-2); background: var(--color-dialogue); border: 2px solid var(--color-focus); color: var(--color-text);
+}
+main:not(.game-main) > .comfort-badge { margin: var(--space-3) auto 0; max-width: var(--measure); }
+.comfort-text { display: grid; gap: var(--space-2); }
+.comfort-text__label { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; }
+.comfort-text__lines { margin: 0; display: grid; gap: var(--space-2); }
+.comfort-text__lines p { margin: 0; }
+ul.comfort-text__lines { padding-left: 1.2em; }
+.comfort-text--falc .comfort-text__lines { font-size: 1.08em; }
+
+/* Lecture dys: legible font, generous spacing, no justified or italic text. */
+:root[data-comfort='dys'] body, :root[data-comfort='dys'] button, :root[data-comfort='dys'] input, :root[data-comfort='dys'] select {
+    font-family: 'Atkinson Hyperlegible', var(--font-body);
+}
+:root[data-comfort='dys'][data-comfort-font='opendyslexic'] body,
+:root[data-comfort='dys'][data-comfort-font='opendyslexic'] button,
+:root[data-comfort='dys'][data-comfort-font='opendyslexic'] select { font-family: 'OpenDyslexic', var(--font-body); }
+:root[data-comfort='dys'] body { letter-spacing: .04em; word-spacing: .14em; line-height: 1.8; }
+:root[data-comfort='dys'] p, :root[data-comfort='dys'] li { text-align: left; max-width: 65ch; }
+:root[data-comfort='dys'] em, :root[data-comfort='dys'] i { font-style: normal; font-weight: 700; }
+
+/* Facile à lire: calm line length and spacing. */
+:root[data-comfort='falc'] body { line-height: 1.75; }
+:root[data-comfort='falc'] p, :root[data-comfort='falc'] li { max-width: 55ch; }
+
+/* Écoute d'abord: larger controls. */
+:root[data-comfort='audio'] .btn { min-height: 52px; }
+
+/* Zen: fewer things at once. Decorations and secondary chrome step back. */
+:root[data-comfort='zen'] body { line-height: 1.7; }
+:root[data-comfort='zen'] .plaque__tags, :root[data-comfort='zen'] .stage__focus-hint { display: none; }
+:root[data-comfort='zen'] .stage-hud .guide { opacity: .85; }
+:root[data-comfort='zen'] *, :root[data-comfort='zen'] *::before, :root[data-comfort='zen'] *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+}
+
+/* Contraste élevé: thicker focus ring on top of the museum's high-contrast palette. */
+:root[data-comfort='contraste'] :focus-visible { outline-width: 4px !important; outline-offset: 3px; }
+:root[data-comfort='contraste'] a { text-decoration-thickness: 2px; }

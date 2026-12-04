@@ -7,6 +7,7 @@ export function CasinoKeys ()
             <dt>Clic sur la roue</dt><dd>Lancer la bille</dd>
             <dt><kbd>X</kbd></dt><dd>Remettre les mêmes mises</dd>
             <dt><kbd>C</kbd></dt><dd>Effacer les mises du tapis</dd>
+            <dt><kbd>A</kbd></dt><dd>Faire tourner la Roue du Confort (gratuite)</dd>
             <dt><kbd>N</kbd></dt><dd>Vrai ou Bluff : nouvelle donne</dd>
             <dt><kbd>V</kbd> / <kbd>B</kbd></dt><dd>Répondre « vrai » ou « bluff »</dd>
         </>

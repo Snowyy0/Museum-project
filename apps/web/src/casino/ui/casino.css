@@ -55,3 +55,18 @@
 }
 :root[data-contrast='high'] .tapis { background: #fff; border-color: #fff; }
 :root[data-contrast='high'] .tapis__o, :root[data-contrast='high'] .tapis__n--vert { background: #004d2b; }
+
+/* Tables of the Salon (tabs) and the Roue du Confort. */
+.casino-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); border-bottom: 2px solid var(--color-wood); padding-bottom: var(--space-2); }
+.casino-tabs [role='tab'][aria-selected='true'] { background: var(--color-amber); color: var(--color-dialogue); }
+.comfort-table { display: grid; gap: var(--space-3); }
+.comfort-spin { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+.comfort-wheel { width: min(240px, 70vw); height: auto; flex: none; }
+.comfort-wheel g { transform-origin: 0 0; }
+.comfort-spin__side { display: grid; gap: var(--space-2); flex: 1 1 220px; min-width: 0; }
+.comfort-odds { display: flex; align-items: center; gap: var(--space-2); }
+.comfort-odds__swatch { width: 14px; height: 14px; border: 2px solid var(--color-text); flex: none; }
+.comfort-choice, .comfort-fonts { border: 2px solid var(--color-wood); padding: var(--space-2) var(--space-3); margin: 0; display: grid; gap: var(--space-2); }
+.comfort-choice label, .comfort-fonts label { display: flex; gap: var(--space-2); align-items: baseline; min-height: var(--target); }
+.comfort-choice input, .comfort-fonts input { flex: none; width: 20px; height: 20px; }
+.comfort-preview { border: var(--border-double); padding: var(--space-3); display: grid; gap: var(--space-2); }

@@ -9,6 +9,7 @@ import { getArtUrl } from '../game/art/exhibits';
 import { recordPlaqueView } from '../api/audienceApi';
 import { goToTourStop, endTour } from './Overlays';
 import { sfx } from '../sfx';
+import { ComfortText } from '../comfort';
 
 type Status = 'idle' | 'pending' | 'done' | 'already' | 'error';
 
@@ -67,8 +68,7 @@ export function PlaquePanel ({ exhibit, onClose }: { exhibit: Exhibit; onClose: 
                         alt={`Illustration de « ${exhibit.title} »${isRestored ? '' : ', encore décolorée'}`} />
                     : <div className="plaque__art plaque__art--placeholder" role="img" aria-label="Illustration indisponible">—</div>}
                 <div className="plaque__text">
-                    <p className="plaque__summary">{exhibit.summary}</p>
-                    <p>{exhibit.longText}</p>
+                    <ComfortText exhibit={exhibit} />
                     {exhibit.tags.length > 0 && <ul className="chips plaque__tags" aria-label="Thèmes">
                         {exhibit.tags.map((tag) => <li key={tag}>{tag}</li>)}
                     </ul>}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ROOM_LABELS, exhibitPath, getWing, WINGS } from '@musea/shared';
 import { catalogue } from '@musea/shared/content';
 import { useStore, announce } from '../../state/store';
@@ -11,6 +11,7 @@ import { RARITY_ODDS, JACKPOT_BONUS, TABLE_LIMIT } from '../api';
 import { useCasino, staked, forgetTastes, type SpinResult } from '../state';
 import { spinRoulette, currentPocketMap, rankedMemories, suggestedMemory } from '../spin';
 import { placeBet, removeBet, clearBets, rebet, setChip, setKind, dealBluff, answerBluff, setStake } from '../actions';
+import { ComfortTable } from './ComfortTable';
 import './casino.css';
 
 const RARITY_FR = { commune: 'commune', rare: 'rare', legendaire: 'légendaire' } as const;
@@ -285,8 +286,8 @@ function spinLabel (spinning: boolean, retry: boolean, onTable: number, jailed: 
     return 'Lancer la roue (1 jeton)';
 }
 
-/** The casino's HTML table: everything the scene shows and does, as links, buttons and text. */
-export function CasinoPanel ()
+/** The French roulette table: everything the scene shows and does, as links, buttons and text. */
+function RouletteTable ()
 {
     const balance = useStore((s) => s.balance);
     const cards = useStore((s) => s.cards);
@@ -304,8 +305,8 @@ export function CasinoPanel ()
     const next = nextUnrestored(restored);
     const needsToken = balance === 0 && onTable === 0 && prison.length === 0 && !spinning && !pending;
     return (
-        <section className="panel casino" id="lieu" tabIndex={-1} data-platform="roulette-controls" aria-labelledby="roulette-titre">
-            <h1 id="roulette-titre">Roulette du Temps</h1>
+        <div className="casino">
+            <h2 className="flush">Roulette du Temps</h2>
             <p>Une vraie roulette française à un seul zéro, au Salon des Probabilités. Pose tes jetons Mémoire sur le tapis et lance la bille : le numéro gagnant paie aux vrais rapports et révèle une carte souvenir.</p>
             <dl className="roulette__stats">
                 <div><dt>Jetons en main</dt><dd>{Math.max(0, balance - onTable)}</dd></div>
@@ -360,6 +361,43 @@ export function CasinoPanel ()
                 <summary>Vrai ou Bluff ? Le Croupier te défie</summary>
                 <BluffTable />
             </details>
+        </div>
+    );
+}
+
+type TableId = 'roulette' | 'confort';
+const TABLES: Array<{ id: TableId; label: string }> = [
+    { id: 'roulette', label: 'Roulette du Temps' },
+    { id: 'confort', label: 'Roue du Confort' }
+];
+
+/** The Salon des Probabilités: two tables, the French roulette and the Roue du Confort (tabs). */
+export function CasinoPanel ()
+{
+    const [table, setTable] = useState<TableId>('roulette');
+    const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+    const onKey = (e: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+        const last = TABLES.length - 1;
+        const next = e.key === 'ArrowRight' ? (index === last ? 0 : index + 1)
+            : e.key === 'ArrowLeft' ? (index === 0 ? last : index - 1)
+            : e.key === 'Home' ? 0 : e.key === 'End' ? last : -1;
+        if (next < 0) return;
+        e.preventDefault();
+        setTable(TABLES[next].id);
+        tabs.current[next]?.focus({ preventScroll: true });
+    };
+    return (
+        <section className="panel casino" id="lieu" tabIndex={-1} data-platform="roulette-controls" aria-labelledby="roulette-titre">
+            <h1 id="roulette-titre" className="flush">Salon des Probabilités</h1>
+            <div className="casino-tabs" role="tablist" aria-label="Tables du salon">
+                {TABLES.map((t, i) => (
+                    <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-controls={`table-${t.id}`} aria-selected={table === t.id}
+                        tabIndex={table === t.id ? 0 : -1} className="btn btn--small" ref={(el) => { tabs.current[i] = el; }}
+                        onClick={() => setTable(t.id)} onKeyDown={(e) => onKey(e, i)}>{t.label}</button>
+                ))}
+            </div>
+            <div role="tabpanel" id="table-roulette" aria-labelledby="tab-roulette" hidden={table !== 'roulette'}><RouletteTable /></div>
+            <div role="tabpanel" id="table-confort" aria-labelledby="tab-confort" hidden={table !== 'confort'}><ComfortTable /></div>
         </section>
     );
 }

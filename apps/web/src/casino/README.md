@@ -2,7 +2,7 @@
 
 Owner: R6. Challenge: « All in sur l’expérience utilisateur » (docs/PRD.md, line 3 of the challenge table).
 
-A real single-zero French roulette in the Salon des Probabilités, with Le Croupier, an AI that learns what the visitor likes, and « Vrai ou Bluff ? ». Mémoire tokens are fiction: they are earned by restoring memories, cannot be bought, sold or exchanged, and the wheel never changes the odds.
+A real single-zero French roulette in the Salon des Probabilités, with Le Croupier, an AI that learns what the visitor likes, and « Vrai ou Bluff ? ». A second table, the Roue du Confort, is a free wheel of accessibility profiles (`src/comfort`, see its README). Mémoire tokens are fiction: they are earned by restoring memories, cannot be bought, sold or exchanged, and the wheel never changes the odds.
 
 ## What the rest of the app uses
 
@@ -38,7 +38,8 @@ Nothing outside `casino/` knows about bets, pockets or bluffs.
 | `feedbackEvents.ts`, `feel.ts`, `sound.ts` | Game-feel tiers (small, medium, large): trauma shake, hit-stop, at most 3 flashes per second, number pops, and synthesized sounds that stay silent until sound is on. |
 | `art.ts` | Original pixel art at 2× density: bowl, 37-pocket rotor, ball, Croupier hologram, salon, chips, card back, and the lobby's mini wheel (`wheel`). |
 | `CasinoScene.ts` | The scene. The rotor turns clockwise and the ball travels counter-clockwise. The ball's path is computed backwards from the pocket the server drew. Then the announcement, chips raked and paid, the card reveal, the bluff card and the history board. |
-| `ui/CasinoPanel.tsx`, `ui/casino.css`, `ui/CasinoKeys.tsx` | The HTML table: every action of the scene as buttons and links (the walk stays optional). |
+| `ui/CasinoPanel.tsx`, `ui/casino.css`, `ui/CasinoKeys.tsx` | The HTML tables in two tabs: « Roulette du Temps » and « Roue du Confort ». Every action of the scene is a button or a link (the walk stays optional). |
+| `ui/ComfortTable.tsx`, `comfortSpin.ts` | The Roue du Confort. The SVG wheel has slices as wide as their chance. The table shows the reasons for each nudge, a direct picker, the font choice and a live preview of a rewritten plaque. The free spin uses key A; the scene's mini-wheel turns with it. |
 
 ## Rules the module keeps
 

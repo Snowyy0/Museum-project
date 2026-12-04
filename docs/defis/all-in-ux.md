@@ -54,6 +54,31 @@ Le code se trouve dans `apps/web/src/casino/rules/` (TypeScript pur, testé par 
    - Il choisit le type de détail où le visiteur a environ 65 % de chances de réussir, et ses bluffs deviennent plus fins quand le visiteur progresse.
    - On peut miser 1 jeton : une bonne réponse rapporte +1, une mauvaise coûte −1. L’espérance de la mise est affichée.
 
+## La Roue du Confort : l’ergonomie et l’accessibilité au cœur du jeu
+
+Deuxième table du salon (onglet « Roue du Confort », touche **A**, gratuite et sans jeton). Elle fait essayer un profil d’accessibilité à tout le musée :
+
+- contraste élevé ;
+- lecture dys, en Atkinson Hyperlegible ou OpenDyslexic, avec plus d’espacement ;
+- « Facile à lire » (FALC) ;
+- écoute d’abord ;
+- zen ;
+- grand texte.
+
+- **Une IA qui adapte le contenu, pas seulement le CSS.** Pour une plaque, `/api/adapt` réécrit le texte en points essentiels, en FALC ou en script de narration lu par la voix de l’appareil.
+  - Le serveur ne reçoit que l’identifiant de la plaque.
+  - La réponse n’est gardée que si elle reste fidèle à la plaque : aucun nombre absent, la plupart des mots venus du texte.
+  - Sinon, une version locale, étiquetée « IA hors ligne », s’affiche.
+  - Le texte original reste à un clic.
+- **Une roue qui penche, et qui le dit.** Le navigateur observe des signaux d’inconfort :
+  - souris agitée, zoom ou grand texte ;
+  - navigation au clavier ;
+  - longues lectures ou plaques refermées aussitôt ;
+  - réglages du système.
+
+  Chaque signal multiplie le poids du profil qui peut aider. Les parts de la roue sont dessinées à la taille de leur probabilité, et la table affiche chaque raison (« Mouvements de souris rapides et saccadés : une mise en page plus calme peut aider »). Rien n’est envoyé ni conservé.
+- **Jamais un pari obligatoire.** Chaque profil se choisit aussi directement. Un badge « Confort : … · Affichage normal » suit le visiteur partout. Quitter un profil rend les réglages d’avant, sans écraser ce que le visiteur a changé lui-même.
+
 ## Autres mécaniques de casino
 
 - **Cartes à collectionner :** chaque lancer révèle la carte du souvenir de son numéro, commune 65 %, rare 25 % ou légendaire 10 %.
@@ -74,6 +99,7 @@ Le code se trouve dans `apps/web/src/casino/rules/` (TypeScript pur, testé par 
 3. Dans « Le Croupier et les numéros », choisir un souvenir, lire le conseil et cliquer « Placer ». Ajouter un jeton sur Rouge.
 4. **Espace** lance la bille. Écouter et lire l’annonce, voir le règlement de chaque mise et la carte révélée.
 5. **N** demande une nouvelle donne. Activer la mise, puis répondre **V** ou **B**. La preuve s’affiche, avec un lien vers la plaque.
+6. Agiter la souris quelques secondes, ouvrir l’onglet « Roue du Confort » : la part « Zen » a grossi et la raison est affichée. **A** fait tourner la roue ; ouvrir une plaque pour voir le profil appliqué (réécriture IA ou version locale étiquetée, bouton « Écouter » pour le profil écoute).
 
 Tout se fait aussi sans la scène animée : chaque élément a un bouton ou un lien dans « Commandes du lieu », et les annonces passent par une zone lue par les lecteurs d’écran. Les touches marchent dès l’arrivée, même si rien n’a le focus, et ne font jamais défiler la page.
 
