@@ -10,6 +10,7 @@ import { useStore, store, announce, updateSettings, silenceGuide, dismissGuide, 
 import { lobbyPlaces, wingPlaces, roulettePlaces, type PlaceCommand } from './places';
 import { guideWelcome, guideWingEnter, guideTalk, guideNoToken, guideIdle, t } from './guide';
 import { fetchVisit, spinWheel, newOperationId, VisitError } from './api/visitApi';
+import { openCafe } from './coffee';
 import { sfx } from './sfx';
 import { Header } from './components/Header';
 import { GuidePanel, MemoryMeter, TourBar } from './components/Overlays';
@@ -188,7 +189,7 @@ export default function App ()
         switch (cmd)
         {
             case 'talk': guideTalk(wingId); break;
-            case 'coffee': setCoffeeOpen(true); break;
+            case 'coffee': openCafe(() => setCoffeeOpen(true)); break;
             case 'start-tour': startTour(catalogue.tours[0]?.id ?? ''); break;
             case 'all-years':
                 store.set({ yearFilter: null });

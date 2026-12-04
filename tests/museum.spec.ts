@@ -8,6 +8,8 @@ async function dismissCoffee (page: Page): Promise<void>
     const enter = page.getByRole('button', { name: 'Entrer dans le musée' });
     if (await enter.isVisible()) await enter.click();
     await expect(page.locator('litha-coffee-loader')).toHaveCount(0);
+    // The stage becomes focusable once every texture is generated.
+    await expect(page.locator('#game-container')).toHaveAttribute('tabindex', '0', { timeout: 15000 });
 }
 
 async function tabTo (page: Page, target: Locator): Promise<void>
@@ -404,4 +406,32 @@ test('redesigned galleries show real restored progress, display cases, and direc
     await expect(page.locator('.museum-roulette-card')).toHaveCount(2);
     await expect(page.locator('.museum-restored')).toContainText('Restauré');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('the Litha café brews the chosen drink only when the visitor enters it', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#game-container canvas')).toBeVisible();
+    // Loading the page never shows the coffee machine.
+    await page.waitForTimeout(1500);
+    await expect(page.locator('litha-coffee-loader')).toHaveCount(0);
+
+    await page.locator('.game-access > summary').click();
+    await page.locator('[data-place="coffee"]').click();
+    const cafe = page.getByRole('dialog', { name: /LITHA/ });
+    await expect(cafe).toBeVisible();
+    const menu = cafe.getByRole('group', { name: 'Choisissez votre boisson' });
+    for (const drink of ['Ristretto', 'Espresso', 'Café long', 'Café crème', 'Cappuccino', 'Latte macchiato'])
+    {
+        await expect(menu.getByRole('button', { name: drink })).toBeVisible();
+    }
+    await expect(menu.getByRole('button', { name: 'Ristretto' })).toBeFocused();
+    await expect(cafe.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+
+    await menu.getByRole('button', { name: 'Café crème' }).click();
+    await expect(menu.getByRole('button', { name: 'Café crème' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(cafe.getByText('Votre café crème est prêt !').first()).toBeVisible({ timeout: 10000 });
+    await cafe.getByRole('button', { name: 'Déguster et continuer la visite' }).click();
+    await expect(page.locator('litha-coffee-loader')).toHaveCount(0);
+    // The café's curator follows the drink, as before.
+    await expect(page.getByRole('dialog', { name: 'Pause café avec le conservateur' })).toBeVisible();
 });

@@ -21,7 +21,9 @@ test('an eight-case wing keeps every exhibit reachable and supports a local plaq
     await page.goto(dev.origin + '/ailes/2026-2035');
     const canvas = page.locator('#game-container canvas');
     await expect(canvas).toBeVisible();
-    await expect(page.locator('litha-coffee-loader')).toHaveCount(0, { timeout: 15000 });
+    await expect(page.locator('litha-coffee-loader')).toHaveCount(0);
+    // No coffee popup at load: wait for the stage itself to be ready.
+    await expect(page.locator('#game-container')).toHaveAttribute('tabindex', '0', { timeout: 15000 });
     await expect(page.getByRole('application')).toHaveAttribute('aria-label', /8 vitrines/);
     await expect(page.locator('[data-place^="case-"]')).toHaveCount(8);
     const access = page.locator('.game-access > summary');
@@ -72,7 +74,9 @@ test('the lobby supports pointer and keyboard movement with pixel feedback', asy
     await page.goto(dev.origin);
     const canvas = page.locator('#game-container canvas');
     await expect(canvas).toBeVisible();
-    await expect(page.locator('litha-coffee-loader')).toHaveCount(0, { timeout: 15000 });
+    await expect(page.locator('litha-coffee-loader')).toHaveCount(0);
+    // No coffee popup at load: wait for the stage itself to be ready.
+    await expect(page.locator('#game-container')).toHaveAttribute('tabindex', '0', { timeout: 15000 });
     const guideY = await page.evaluate(() => {
         const game = (window as typeof window & { __museaGame?: {
             scene: { getScene: (key: string) => { musea?: { y: number } } }

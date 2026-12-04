@@ -1,19 +1,54 @@
 {
   "name": "litha-coffee-loader",
-  "version": "0.1.0",
-  "description": "Indicateur de chargement en forme de machine à espresso Litha : une modale où le verre se remplit au rythme du chargement réel. Composant web sans dépendance.",
+  "version": "0.2.0",
+  "description": "A coffee break while your page loads: a pixel-art Litha Espresso machine fills a cup at the pace of your real loading progress. Accessible modal, framework-free, zero dependencies.",
   "type": "module",
   "main": "./dist/index.js",
+  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "files": ["dist", "README.md"],
-  "sideEffects": ["./dist/index.js"],
-  "keywords": ["loader", "loading", "spinner", "modal", "web-component", "coffee", "espresso", "litha", "nuit-de-l-info"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "keywords": [
+    "loader",
+    "loading",
+    "progress",
+    "modal",
+    "dialog",
+    "accessible",
+    "vanilla-js",
+    "framework-agnostic",
+    "coffee",
+    "espresso",
+    "pixel-art",
+    "litha",
+    "nuit-de-l-info"
+  ],
   "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "build": "tsc -p .",
     "typecheck": "tsc --noEmit -p .",
+    "test": "npm run build && playwright test -c tests/playwright.config.ts",
+    "demo": "npm run build && vite . --open /demo/",
+    "pack:check": "npm run build && npm pack --dry-run",
     "prepublishOnly": "npm run build"
   },
-  "devDependencies": { "typescript": "~5.7.2" }
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "typescript": "~5.7.2",
+    "vite": "^6.3.1"
+  }
 }

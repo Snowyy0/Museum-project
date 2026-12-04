@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { withCoffee } from 'litha-coffee-loader';
 import { exhibitPath, wingForYear } from '@musea/shared';
 import { catalogue } from '@musea/shared/content';
 import { INTEREST_TAGS, recommend, type Recommendation } from '../api/curatorApi';
@@ -13,7 +12,6 @@ import { useStore, store, announce } from '../state/store';
 export function CuratorPanel ({ withBoost = false }: { withBoost?: boolean })
 {
     const restored = useStore((s) => s.restored);
-    const settings = useStore((s) => s.settings);
     const boostWing = useStore((s) => s.boostWing);
     const [tags, setTags] = useState<string[]>([]);
     const [rec, setRec] = useState<Recommendation | null>(null);
@@ -25,15 +23,7 @@ export function CuratorPanel ({ withBoost = false }: { withBoost?: boolean })
         const exclude = again && rec ? [...seen, rec.exhibitId] : [];
         try
         {
-            const r = await withCoffee(async (report) => {
-                report(0.35);
-                const result = await recommend(tags, restored, exclude);
-                report(1);
-                return result;
-            }, {
-                title: 'Le conservateur réfléchit…', message: 'Il prépare ta suggestion en même temps que ton café.',
-                readyMessage: 'Café servi, suggestion prête.', autoCloseMs: 900, minFillMs: 800, reducedMotion: settings.reducedEffects
-            });
+            const r = await recommend(tags, restored, exclude);
             setSeen(exclude);
             setRec(r);
             if (r) announce(`Suggestion : ${catalogue.byId.get(r.exhibitId)?.title}.`);

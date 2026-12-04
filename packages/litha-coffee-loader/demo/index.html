@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>litha-coffee-loader · démo</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light; --ink: #2a1a10; --soft: #6a5440; --green: #1f4a33; --cream: #f6ead0; --gold: #d9a845; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #efe4cc; }
+  header { padding: 32px clamp(16px, 4vw, 48px) 20px; background: var(--green); color: var(--cream); }
+  header h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: .04em; }
+  header p { margin: 6px 0 0; max-width: 70ch; opacity: .92; }
+  code { font: .92em ui-monospace, Consolas, monospace; background: rgb(0 0 0 / .07); padding: 1px 5px; border-radius: 4px; }
+  header code { background: rgb(255 255 255 / .12); }
+  main { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 24px; padding: 24px clamp(16px, 4vw, 48px) 48px; align-items: start; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section, form { background: #fbf6ea; border: 2px solid #d8bf92; border-radius: 14px; padding: 18px; }
+  h2 { margin: 0 0 12px; font-size: 1.1rem; }
+  fieldset { border: 0; padding: 0; margin: 0 0 16px; }
+  legend { font-weight: 700; margin-bottom: 6px; }
+  label { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+  input[type="range"] { flex: 1; }
+  input[type="color"] { width: 44px; height: 32px; border: 1px solid #b9a27a; padding: 0; background: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 2px solid var(--green); background: #fff; color: var(--green); font: 600 .95rem inherit; cursor: pointer; }
+  button.primary { background: var(--green); color: var(--cream); border-color: var(--gold); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #1f8fa8; outline-offset: 2px; }
+  output { font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; font-weight: 700; }
+  .hint { color: var(--soft); font-size: .9rem; margin: 4px 0 0; }
+  #preview { min-height: 200px; }
+  pre { margin: 0; overflow: auto; background: #20170f; color: #f6ead0; padding: 14px; border-radius: 10px; font: .85rem/1.5 ui-monospace, Consolas, monospace; }
+  #log { margin: 12px 0 0; padding-left: 18px; color: var(--soft); font-size: .9rem; max-height: 160px; overflow: auto; }
+  .stack { display: grid; gap: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>litha-coffee-loader</h1>
+  <p>Une pause café pendant le chargement. La tasse se remplit au rythme de la <strong>vraie</strong> progression que vous transmettez avec <code>setProgress()</code>. Sans framework ni dépendance.</p>
+</header>
+<main>
+  <form id="controls" aria-label="Réglages du chargeur">
+    <fieldset>
+      <legend>Lancer</legend>
+      <div class="row">
+        <button type="button" class="primary" id="start">Démarrer (déterminé)</button>
+        <button type="button" id="start-ind">Démarrer (indéterminé)</button>
+        <button type="button" id="simulate">Simuler un téléchargement</button>
+        <button type="button" id="cafe">Ouvrir le café (menu)</button>
+      </div>
+      <p class="hint">« Simuler » lit un flux de démonstration morceau par morceau et transmet sa progression. « Ouvrir le café » affiche le menu des boissons : la machine verse la boisson choisie avec <code>brew()</code>.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Piloter</legend>
+      <label for="progress">Progression <input type="range" id="progress" min="0" max="100" value="0"><output id="progress-out" for="progress">0 %</output></label>
+      <div class="row">
+        <button type="button" id="complete">complete()</button>
+        <button type="button" id="stop">stop()</button>
+        <button type="button" id="destroy">destroy()</button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Boisson</legend>
+      <label><input type="radio" name="beverage" value="ristretto"> Ristretto</label>
+      <label><input type="radio" name="beverage" value="espresso" checked> Espresso</label>
+      <label><input type="radio" name="beverage" value="long"> Café long</label>
+      <label><input type="radio" name="beverage" value="creme"> Café crème</label>
+      <label><input type="radio" name="beverage" value="cappuccino"> Cappuccino</label>
+      <label><input type="radio" name="beverage" value="latte"> Latte macchiato</label>
+    </fieldset>
+    <fieldset>
+      <legend>Thème</legend>
+      <label><input type="radio" name="theme" value="litha" checked> Litha (crème)</label>
+      <label><input type="radio" name="theme" value="nuit"> Nuit</label>
+      <label for="primary"><input type="color" id="primary" value="#1f4a33"> Couleur principale</label>
+      <label for="accent"><input type="color" id="accent" value="#d9a845"> Accent</label>
+      <button type="button" id="reset-colors">Couleurs par défaut</button>
+    </fieldset>
+    <fieldset>
+      <legend>Options</legend>
+      <label for="speed">Vitesse d’animation <input type="range" id="speed" min="0.25" max="3" step="0.25" value="1"><output id="speed-out" for="speed">1×</output></label>
+      <label><input type="checkbox" id="musea" checked> Afficher MUSEA</label>
+      <label><input type="checkbox" id="machine" checked> Afficher la machine</label>
+      <label><input type="checkbox" id="sound"> Effets sonores</label>
+      <label><input type="checkbox" id="reduced"> Forcer les animations réduites</label>
+    </fieldset>
+  </form>
+  <div class="stack">
+    <section aria-labelledby="preview-title">
+      <h2 id="preview-title">Aperçu en ligne</h2>
+      <p class="hint">Le même composant rendu dans la page avec l’option <code>container</code>. Le bouton « Démarrer » ouvre la version modale.</p>
+      <div id="preview"></div>
+      <div class="row" style="margin-top:12px">
+        <button type="button" id="preview-run">Rejouer l’aperçu</button>
+      </div>
+    </section>
+    <section aria-labelledby="code-title">
+      <h2 id="code-title">Utilisation</h2>
+<pre><code>import { LithaLoader } from 'litha-coffee-loader';
+
+const loader = new LithaLoader({ beverage: 'cappuccino' });
+loader.start();                      // ou start({ indeterminate: true })
+loader.setProgress(40);              // progression réelle, 0 – 100
+loader.setMessage('Chargement des salles…');
+await loader.complete();             // tasse pleine, attend la fermeture
+loader.destroy();</code></pre>
+      <h2 style="margin-top:18px">Événements</h2>
+      <ol id="log" aria-live="off"></ol>
+    </section>
+  </div>
+</main>
+<script type="module">
+  import { LithaLoader } from '../dist/index.js';
+
+  const $ = (id) => document.getElementById(id);
+  const log = (text) => { const li = document.createElement('li'); li.textContent = text; $('log').prepend(li); };
+  const settings = () => {
+    const colors = {};
+    if ($('primary').dataset.touched) colors.primary = $('primary').value;
+    if ($('accent').dataset.touched) colors.accent = $('accent').value;
+    return {
+      beverage: document.querySelector('[name=beverage]:checked').value,
+      theme: document.querySelector('[name=theme]:checked').value,
+      colors,
+      animationSpeed: Number($('speed').value),
+      showMusea: $('musea').checked,
+      showMachine: $('machine').checked,
+      sound: $('sound').checked,
+      reducedMotion: $('reduced').checked ? true : 'auto'
+    };
+  };
+
+  let loader = null;
+  const make = () => {
+    if (loader && loader.state !== 'destroyed') return loader;
+    loader = new LithaLoader({ title: 'Démonstration du composant', messages: { closeLabel: 'Merci !' } });
+    for (const type of ['start', 'progress', 'ready', 'close', 'destroy'])
+      loader.addEventListener(type, (e) => {
+        if (type === 'progress') return;
+        log(type + (e.detail ? ' ' + JSON.stringify(e.detail) : ''));
+        if (type === 'close' || type === 'destroy') { $('progress').value = 0; $('progress-out').value = '0 %'; }
+      });
+    return loader;
+  };
+
+  $('start').onclick = () => { $('progress').value = 0; $('progress-out').value = '0 %'; make().start({ ...settings(), indeterminate: false }); };
+  $('start-ind').onclick = () => make().start({ ...settings(), indeterminate: true });
+  $('progress').oninput = (e) => {
+    $('progress-out').value = e.target.value + ' %';
+    loader?.setProgress(Number(e.target.value));
+  };
+  $('complete').onclick = () => loader?.complete();
+  $('stop').onclick = () => loader?.stop();
+  $('destroy').onclick = () => { loader?.destroy(); loader = null; };
+
+  // A real stream read chunk by chunk: progress is bytes read / total bytes.
+  $('simulate').onclick = async () => {
+    const l = make().start({ ...settings(), indeterminate: false, message: 'Téléchargement des souvenirs…' });
+    const total = 48;
+    const stream = new ReadableStream({
+      async pull (controller) {
+        await new Promise((r) => setTimeout(r, 90 + Math.random() * 120));
+        if (controller.__n === undefined) controller.__n = 0;
+        if (++controller.__n > total) controller.close();
+        else controller.enqueue(new Uint8Array(1024));
+      }
+    });
+    const reader = stream.getReader();
+    let read = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done || l.state !== 'loading') break;
+      read += value.byteLength;
+      l.setProgress((read / (total * 1024)) * 100);
+    }
+    if (l.state === 'loading') { l.setMessage(null); await l.complete(); }
+  };
+
+  // The café: a drink menu, then a timed pour of the chosen drink.
+  $('cafe').onclick = () => {
+    const cafe = new LithaLoader({ ...settings(), menu: true, title: 'Comptoir Litha' });
+    cafe.addEventListener('select', (e) => { log('select ' + JSON.stringify(e.detail)); void cafe.brew(); });
+    cafe.addEventListener('close', () => cafe.destroy(), { once: true });
+    cafe.start();
+  };
+
+  // Live updates while open.
+  for (const input of document.querySelectorAll('[name=beverage]'))
+    input.onchange = () => { loader?.setBeverage(input.value); preview.setBeverage(input.value); };
+  for (const id of ['speed', 'musea', 'machine', 'sound', 'reduced', 'primary', 'accent'])
+    $(id).addEventListener('input', () => {
+      if (id === 'primary' || id === 'accent') $(id).dataset.touched = '1';
+      if (id === 'speed') $('speed-out').value = $('speed').value + '×';
+      if (loader && loader.state !== 'idle' && loader.state !== 'destroyed') loader.start(settings());
+      runPreview(false);
+    });
+  for (const input of document.querySelectorAll('[name=theme]')) input.onchange = () => { loader?.state === 'loading' && loader.start(settings()); runPreview(false); };
+  $('reset-colors').onclick = () => {
+    delete $('primary').dataset.touched; delete $('accent').dataset.touched;
+    $('primary').value = '#1f4a33'; $('accent').value = '#d9a845';
+    location.reload();
+  };
+
+  // Inline preview: a loop that pours, completes and starts again.
+  const preview = new LithaLoader({ container: $('preview'), title: 'Aperçu', messages: { closeLabel: 'Rejouer' } });
+  let previewTimer = 0;
+  const runPreview = (restart = true) => {
+    if (!restart && preview.state !== 'idle') { preview.start(settings()); return; }
+    clearInterval(previewTimer);
+    preview.stop();
+    preview.start({ ...settings(), dismissible: false, indeterminate: false });
+    let p = 0;
+    previewTimer = setInterval(() => {
+      p += 5;
+      if (p >= 100) { clearInterval(previewTimer); preview.complete(); }
+      else preview.setProgress(p);
+    }, 220);
+  };
+  preview.addEventListener('close', (e) => { if (e.detail.reason === 'visitor') setTimeout(runPreview, 0); });
+  $('preview-run').onclick = () => runPreview();
+  runPreview();
+</script>
+</body>
+</html>
