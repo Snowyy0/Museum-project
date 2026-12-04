@@ -28,12 +28,11 @@ export function guideWelcome (): void
 
 export function guideWingEnter (wingId: WingId): void
 {
-    const wing = WINGS.find((w) => w.id === wingId)!;
     const next = firstUnrestored(wingId) ?? exhibitsInWing(catalogue, wingId)[0]?.id;
     const ex = next ? catalogue.byId.get(next) : undefined;
     sayGuide({
         id: `wing-${wingId}`,
-        text: t('wingEnter', { range: `${wing.from}–${wing.to}`, title: wing.title, question: wing.question }),
+        text: ex ? t('wingEnter') : 'Cette aile n’a pas encore de souvenir à visiter.',
         action: ex ? { label: t('wingEnterAction', { exhibit: ex.title }), href: exhibitPath(ex.id) } : undefined
     }, { once: true });
 }
@@ -64,11 +63,17 @@ export function guideAfterRestore (exhibitId: string): void
     if (s.restored.length === 1) sayGuide({ id: 'first-restore', text: t('firstRestore'), action: { label: t('firstRestoreAction'), href: '/roulette' } }, { once: true });
 }
 
+export function nextUnrestored (restored: readonly string[])
+{
+    const seed = catalogue.byId.get('banc-des-graines');
+    if (seed && !restored.includes(seed.id)) return seed;
+    return catalogue.exhibits.find((exhibit) => !restored.includes(exhibit.id));
+}
+
 export function guideNoToken (): void
 {
-    const s = store.get();
-    const wing = WINGS.find((w) => exhibitsInWing(catalogue, w.id).some((e) => !s.restored.includes(e.id))) ?? WINGS[2];
-    sayGuide({ id: 'no-token', text: t('noToken'), action: { label: t('noTokenAction', { range: `${wing.from}–${wing.to}` }), href: `/ailes/${wing.id}` } }, { force: true });
+    const next = nextUnrestored(store.get().restored);
+    if (next) sayGuide({ id: 'no-token', text: t('noToken'), action: { label: t('noTokenAction'), href: exhibitPath(next.id) } });
 }
 
 /** Explicit « Parler à MUSEA »: always answers, with the most useful next step for where you are. */
@@ -79,17 +84,18 @@ export function guideTalk (wingId: WingId | null): void
     const remainingHere = wingId ? exhibitsInWing(catalogue, wingId).filter((e) => !s.restored.includes(e.id)) : [];
     if (s.restored.length === 0 && !wingId)
     {
-        const seed = catalogue.byId.get('banc-des-graines') ?? catalogue.exhibits[0];
-        msg = { id: 'talk', text: t('talkStart', { exhibit: seed.title }), action: { label: `Lire « ${seed.title} »`, href: exhibitPath(seed.id) } };
+        const first = nextUnrestored(s.restored);
+        if (!first) return;
+        msg = { id: 'talk', text: t('talkStart', { exhibit: first.title }), action: { label: `Lire « ${first.title} »`, href: exhibitPath(first.id) } };
     }
     else if (remainingHere.length > 0)
     {
         const ex = remainingHere[0];
-        msg = { id: 'talk', text: t('talkWing', { left: remainingHere.length, exhibit: ex.title }), action: { label: `Lire « ${ex.title} »`, href: exhibitPath(ex.id) } };
+        msg = { id: 'talk', text: t('talkWing', { exhibit: ex.title }), action: { label: `Lire « ${ex.title} »`, href: exhibitPath(ex.id) } };
     }
     else if (s.balance > 0)
     {
-        msg = { id: 'talk', text: t('talkTokens', { balance: s.balance }), action: { label: 'Aller au Salon des Probabilités', href: '/roulette' } };
+        msg = { id: 'talk', text: t('talkTokens'), action: { label: t('firstRestoreAction'), href: '/roulette' } };
     }
     else if (s.restored.length < total)
     {

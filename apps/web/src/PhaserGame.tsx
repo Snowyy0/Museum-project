@@ -104,8 +104,10 @@ export default function PhaserGame ({ target, description }: Props)
                 aria-describedby="keys-summary"
             />
             <p className="stage__focus-hint" aria-hidden="true">
-                {target?.key === 'Roulette' ? 'Scène active · E ou Espace pour lancer · Tab pour quitter'
-                    : 'Scène active · Flèches ou ZQSD pour marcher · E pour interagir · Tab pour quitter'}
+                {target?.key === 'Roulette'
+                    ? <span><kbd>Espace</kbd> Lancer</span>
+                    : <><span><kbd>↑ ↓ ← →</kbd> Marcher</span><span><kbd>E</kbd> Interagir</span></>}
+                <span><kbd>Tab</kbd> Quitter la scène</span>
             </p>
         </>
     );

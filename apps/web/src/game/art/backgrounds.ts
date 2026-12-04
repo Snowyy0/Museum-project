@@ -6,7 +6,7 @@ import { corner, rightWall, leftWall, GRID, WALL_H } from '../iso';
 export const LOBBY_DOOR_X = [84, 196, 444, 556];
 export const LOBBY_FLOOR_Y = 206;
 
-function lobbyDoor (ctx: Ctx, cx: number, wing: Wing): void
+function lobbyDoor (ctx: Ctx, cx: number, wing: Wing, index: number): void
 {
     const top = 76;
     const accent = toCss(wing.accent);
@@ -17,7 +17,49 @@ function lobbyDoor (ctx: Ctx, cx: number, wing: Wing): void
     // Inside: a glimpse of the wing.
     arch(ctx, cx, top + 6, 34, LOBBY_FLOOR_Y, '#0d0b18');
     vgradient(ctx, cx - 30, top + 40, 60, LOBBY_FLOOR_Y - top - 40, shade(accent, -0.8), shade(accent, -0.45), 10);
-    for (let i = 0; i < 5; i++) rect(ctx, cx - 26 + i * 12, LOBBY_FLOOR_Y - 18 - (i % 2) * 6, 8, 10 + (i % 2) * 6, shade(accent, -0.25));
+    const light = shade(accent, 0.45);
+    const glow = shade(accent, -0.25);
+    const dark = shade(accent, -0.78);
+    const x = cx;
+    const y = 153;
+    for (const [dx, dy] of [[-24, -12], [22, -8], [-19, 17], [19, 22], [26, 8]])
+    {
+        rect(ctx, x + dx, y + dy, 2, 2, glow);
+    }
+    // One silhouette per period makes the doors readable at a glance.
+    switch (index)
+    {
+        case 0:
+            rect(ctx, x - 14, y - 11, 28, 19, dark);
+            rect(ctx, x - 12, y - 9, 24, 14, light);
+            rect(ctx, x - 9, y - 6, 18, 9, glow);
+            rect(ctx, x - 2, y + 8, 4, 5, light);
+            rect(ctx, x - 9, y + 13, 18, 2, light);
+            break;
+        case 1:
+            line(ctx, x - 10, y - 6, x + 9, y - 10, light);
+            line(ctx, x - 10, y - 6, x - 4, y + 10, light);
+            line(ctx, x + 9, y - 10, x + 12, y + 6, light);
+            line(ctx, x - 4, y + 10, x + 12, y + 6, light);
+            line(ctx, x - 4, y + 10, x + 9, y - 10, light);
+            line(ctx, x - 10, y - 6, x + 12, y + 6, light);
+            for (const [dx, dy] of [[-10, -6], [9, -10], [-4, 10], [12, 6], [2, -1]]) rect(ctx, x + dx - 2, y + dy - 2, 5, 5, light);
+            break;
+        case 2:
+            poly(ctx, [{x, y: y - 15}, {x: x + 8, y: y - 4}, {x: x + 6, y: y + 11}, {x: x - 6, y: y + 11}, {x: x - 8, y: y - 4}], light);
+            rect(ctx, x - 3, y - 5, 6, 6, dark);
+            rect(ctx, x - 2, y + 13, 4, 6, glow);
+            rect(ctx, x - 10, y + 6, 3, 7, glow);
+            rect(ctx, x + 7, y + 6, 3, 7, glow);
+            break;
+        default:
+            ellipse(ctx, x, y, 11, 9, glow);
+            ellipse(ctx, x - 1, y - 1, 8, 7, light);
+            line(ctx, x - 17, y + 8, x + 17, y - 8, dark);
+            line(ctx, x - 17, y + 10, x + 17, y - 6, light);
+    }
+    rect(ctx, cx - 24, LOBBY_FLOOR_Y - 15, 48, 2, glow);
+    rect(ctx, cx - 16, LOBBY_FLOOR_Y - 11, 32, 1, light);
     rect(ctx, cx - 34, LOBBY_FLOOR_Y - 4, 68, 4, shade(accent, -0.6));
     // Rivets and keystone.
     for (let y = top + 44; y < LOBBY_FLOOR_Y - 4; y += 12) { px(ctx, cx - 43, y, '#a87850'); px(ctx, cx + 42, y, '#a87850'); }
@@ -52,7 +94,7 @@ export function makeLobbyBackground (scene: Scene): void
         rect(ctx, 252, 54, 136, 58, '#a87850'); rect(ctx, 255, 57, 130, 52, '#2c1838'); rect(ctx, 258, 60, 124, 46, '#3a1f4a');
         rect(ctx, 316, 61, 8, 1, '#ffd38a'); rect(ctx, 318, 62, 4, 3, '#ffd38a'); rect(ctx, 316, 65, 8, 1, '#ffd38a');
         // Doors.
-        WINGS.forEach((w, i) => lobbyDoor(ctx, LOBBY_DOOR_X[i], w));
+        WINGS.forEach((w, i) => lobbyDoor(ctx, LOBBY_DOOR_X[i], w, i));
         // Rear alcove behind MUSEA.
         arch(ctx, 320, 118, 36, LOBBY_FLOOR_Y, '#2a1a1a'); arch(ctx, 320, 124, 30, LOBBY_FLOOR_Y, '#1a2a33');
         vgradient(ctx, 292, 150, 56, 56, '#122a33', '#1f4a55', 6);
@@ -64,7 +106,14 @@ export function makeLobbyBackground (scene: Scene): void
             const h = 9 + row;
             const w = 28 + row * 2;
             const offset = (row % 2) * (w / 2) - ((640 / 2) % w);
-            for (let x = offset - w; x < 640; x += w) rect(ctx, x, y, w - 1, h - 1, (Math.floor((x - offset) / w) + row) % 2 ? '#d9c49d' : '#c4a97f');
+            for (let x = offset - w; x < 640; x += w)
+            {
+                const pale = (Math.floor((x - offset) / w) + row) % 2;
+                rect(ctx, x, y, w - 1, h - 1, pale ? '#b19a76' : '#937757');
+                rect(ctx, x + 1, y + 1, w - 3, 1, pale ? '#c4aa81' : '#a38962');
+                rect(ctx, x + 1, y + h - 3, w - 3, 1, pale ? '#9c7f57' : '#806344');
+                rect(ctx, x + w - 8, y + 3, 4, 1, pale ? '#a58a63' : '#87694d');
+            }
             rect(ctx, 0, y + h - 1, 640, 1, '#9c7f57');
             if (row % 3 === 2) rect(ctx, 0, y + h - 1, 640, 1, '#a87850');
             y += h;

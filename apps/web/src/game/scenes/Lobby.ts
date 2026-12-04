@@ -60,10 +60,18 @@ export class Lobby extends ExploreScene
             });
         });
 
+        const sign = { fontFamily: '"Press Start 2P"', fontSize: '7px', color: '#fff1d5', backgroundColor: '#211613', padding: { x: 4, y: 3 } };
+        for (const { label, x, y } of [
+            { label: 'CAFÉ', x: 66, y: 214 },
+            { label: 'VISITE', x: 196, y: 247 },
+            { label: 'CARTES', x: 448, y: 247 },
+            { label: 'ROULETTE', x: 576, y: 220 }
+        ]) this.add.text(x, y, label, sign).setOrigin(0.5).setDepth(-899);
+
         // MUSEA, floating above her projector.
         const beam = this.add.image(320, 196, 'glow').setScale(1.4, 2.6).setTint(0x78f2eb).setAlpha(0.25).setBlendMode(BlendModes.ADD).setDepth(205);
         this.addAmbient({ targets: beam, alpha: 0.4, scaleX: 1.55, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        this.musea = this.add.sprite(320, 196, 'musea', '0').setOrigin(0.5, 1).setScale(1.6).setAlpha(0.92).setDepth(210);
+        this.musea = this.add.sprite(320, 196, 'musea', '0').setOrigin(0.5, 1).setScale(2).setAlpha(0.92).setDepth(210);
         this.musea.play('musea-idle');
         this.addAmbient({ targets: this.musea, y: 190, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.flicker(this.musea, 0.92);
@@ -118,7 +126,7 @@ export class Lobby extends ExploreScene
         // Arrive in front of the door we came from, or at the foot of the runner.
         const fromIndex = WINGS.findIndex((w) => `/ailes/${w.id}` === data?.from);
         const start = fromIndex >= 0 ? { x: LOBBY_DOOR_X[fromIndex], y: LOBBY_FLOOR_Y + 22 } : data?.from === '/roulette' ? { x: 576, y: 318 } : { x: 320, y: 336 };
-        this.player = new Player(this, start.x, start.y);
+        this.player = new Player(this, start.x, start.y, 2);
         this.player.setPosition(start.x, start.y);
         this.player.face(0, fromIndex >= 0 ? 1 : -1);
         this.player.face(0, 0);
@@ -135,7 +143,7 @@ export class Lobby extends ExploreScene
     {
         if (!s) return;
         super.onStore(s);
-        const talking = s.guide.message !== null;
+        const talking = !this.reduced && s.guide.message !== null;
         this.musea?.play(talking ? 'musea-talk' : 'musea-idle', true);
     }
 

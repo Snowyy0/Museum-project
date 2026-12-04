@@ -29,13 +29,15 @@ export function PlacesPanel ({ title, intro, places, onCommand, wingId, gallery,
     });
     const caseCount = visible.filter((p) => p.kind === 'case').length;
 
+    const caseLabel = (count: number): string => `${count} ${count === 1 ? 'souvenir' : 'souvenirs'}`;
+
     const setYear = (value: string): void => {
         const year = value === '' ? null : Number(value);
         store.set({ yearFilter: year });
-        if (year === null) { announce(`Toutes les années : ${inWing.length} vitrine(s).`); return; }
-        const n = inWing.filter((e) => e.year === year).length;
-        announce(n === 0 ? `Aucun souvenir pour ${year}.` : `${n} vitrine(s) pour ${year}.`);
-        if (n === 0) guideEmptyYear(year);
+        if (year === null) { announce(`Toute l’aile est affichée. ${caseLabel(inWing.length)}.`); return; }
+        const count = inWing.filter((e) => e.year === year).length;
+        announce(count === 0 ? `Aucun souvenir pour ${year}.` : `${caseLabel(count)} pour ${year}.`);
+        if (count === 0) guideEmptyYear(year);
     };
 
     return (
@@ -45,12 +47,12 @@ export function PlacesPanel ({ title, intro, places, onCommand, wingId, gallery,
             {wing && (
                 <div className="wing-tools">
                     <div className="field">
-                        <label htmlFor="year-select">Terminal des années</label>
+                        <label htmlFor="year-select">Filtrer par année</label>
                         <select id="year-select" value={yearFilter ?? ''} onChange={(e) => setYear(e.target.value)} aria-describedby="year-help">
                             <option value="">Toutes les années</option>
                             {Array.from({ length: wing.to - wing.from + 1 }, (_, i) => wing.from + i).map((y) => <option key={y} value={y}>{y}</option>)}
                         </select>
-                        <small id="year-help">{yearFilter === null ? `${inWing.length} vitrine(s) dans l’aile` : `${caseCount} vitrine(s) pour ${yearFilter}`}</small>
+                        <small id="year-help">{yearFilter === null ? `${caseLabel(inWing.length)} dans l’aile` : `${caseLabel(caseCount)} pour ${yearFilter}`}</small>
                     </div>
                     {yearFilter !== null && caseCount === 0 && (
                         <p role="note" className="flush">

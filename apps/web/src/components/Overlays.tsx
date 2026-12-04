@@ -1,25 +1,42 @@
+import { useEffect, useRef } from 'react';
 import { catalogue } from '@musea/shared/content';
-import { useStore, dismissGuide, silenceGuide, store, type GuideAction } from '../state/store';
+import { useStore, dismissGuide, silenceGuide, announce, store, type GuideAction } from '../state/store';
 import { navigate } from '../router';
 import { exhibitPath } from '@musea/shared';
+import { t } from '../guide';
 
 export function GuidePanel ({ onAction }: { onAction: (a: GuideAction) => void })
 {
-    const guide = useStore((s) => s.guide);
-    const settings = useStore((s) => s.settings);
-    const msg = guide.message;
+    const msg = useStore((s) => s.guide.message);
+    const enabled = useStore((s) => s.settings.guideEnabled);
+    const speaker = useRef<HTMLHeadingElement>(null);
+    const opener = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+        if (msg?.id !== 'talk') { opener.current = null; return; }
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active !== speaker.current) opener.current = active;
+        speaker.current?.focus();
+    }, [msg]);
+
     if (!msg) return null;
     const action = msg.action;
+    const close = (mute: boolean): void => {
+        if (mute) { silenceGuide(); announce(t('silenced')); }
+        else dismissGuide();
+        if (opener.current?.isConnected) opener.current.focus();
+        else document.getElementById('lieu')?.focus({ preventScroll: true });
+    };
+
     return (
-        <aside className="guide dialogue guide--enter" key={msg.seq} aria-label="MUSEA, guide holographique">
-            <p className="guide__name">MUSEA</p>
-            <p className="guide__text">{msg.text}</p>
+        <aside className="guide dialogue" aria-label="MUSEA, guide holographique">
+            <h2 className="guide__name" tabIndex={-1} ref={speaker} aria-describedby="musea-advice">MUSEA <span>Guide du musée</span></h2>
+            <p className="guide__text" id="musea-advice">{msg.text}</p>
             <div className="guide__actions">
                 {action && (action.href
                     ? <a className="btn btn--small btn--primary" href={action.href} onClick={() => dismissGuide()}>{action.label}</a>
                     : <button type="button" className="btn btn--small btn--primary" onClick={() => { dismissGuide(); onAction(action); }}>{action.label}</button>)}
-                <button type="button" className="btn btn--small" onClick={() => dismissGuide()}>Plus tard</button>
-                {settings.guideEnabled && <button type="button" className="btn btn--small" onClick={() => silenceGuide()}>Masquer le guide</button>}
+                <button type="button" className="btn btn--small btn--quiet" onClick={() => close(false)}>Fermer ce conseil</button>
+                {enabled && <button type="button" className="btn btn--small btn--quiet" onClick={() => close(true)}>Masquer le guide</button>}
             </div>
         </aside>
     );
@@ -34,8 +51,8 @@ export function MemoryMeter ()
     return (
         <div className="meter dialogue">
             <div className="meter__label">
-                <span aria-hidden="true">MÉMOIRE</span>
-                <span>Souvenirs restaurés : <strong>{count} / {total}</strong></span>
+                <span>Souvenirs restaurés</span>
+                <strong>{count} / {total}</strong>
             </div>
             <progress className="meter__bar" value={count} max={total || 1} aria-label="Souvenirs restaurés" />
             <span className="meter__tokens">Jetons Mémoire : <strong>{balance}</strong></span>

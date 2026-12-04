@@ -25,12 +25,12 @@ export function ListPage ()
     const shown = catalogue.exhibits.filter((e) => (wing === '' || wingForYear(e.year)?.id === wing) && (year === '' || e.year === Number(year)));
     return (
         <Page title="Toutes les expositions">
-            <p>La visite complète, sans décor : chaque plaque est la même que dans les ailes animées. Toutes les expositions sont des {FICTION_LABEL.toLowerCase()}s.</p>
-            <div className="wing-tools">
+            <p>Choisis une période ou une année, puis ouvre le souvenir qui t’intéresse.</p>
+            <div className="wing-tools page__filters">
                 <div className="field">
-                    <label htmlFor="list-wing">Aile</label>
-                    <select id="list-wing" value={wing} onChange={(e) => { setWing(e.target.value); setYear(''); }}>
-                        <option value="">Toutes les ailes</option>
+                    <label htmlFor="list-wing">Période</label>
+                    <select id="list-wing" value={wing} onChange={(e) => { setWing(e.target.value); setYear(''); }} aria-describedby="list-count">
+                        <option value="">Toutes les périodes</option>
                         {WINGS.map((w) => <option key={w.id} value={w.id}>{w.from}–{w.to} · {w.title}</option>)}
                     </select>
                 </div>
@@ -40,9 +40,9 @@ export function ListPage ()
                         <option value="">Toutes les années</option>
                         {years.map((y) => <option key={y} value={y}>{y}</option>)}
                     </select>
-                    <small id="list-count" aria-live="polite">{shown.length} souvenir(s)</small>
                 </div>
             </div>
+            <p id="list-count" className="page__count" role="status">{shown.length} {shown.length === 1 ? 'souvenir' : 'souvenirs'}</p>
             {shown.length === 0 && (
                 <p>Aucun souvenir pour cette année.{' '}
                     <button type="button" className="btn btn--small" onClick={() => setYear('')}>{selectedWing ? 'Voir toute l’aile' : 'Voir toutes les années'}</button></p>
@@ -52,7 +52,10 @@ export function ListPage ()
                 if (items.length === 0) return null;
                 return (
                     <section key={w.id} aria-labelledby={`aile-${w.id}`}>
-                        <h2 id={`aile-${w.id}`}>{w.from}–{w.to} · {w.title} <a className="btn btn--small" href={`/ailes/${w.id}`}>Entrer dans l’aile</a></h2>
+                        <div className="page__wing-title">
+                            <h2 id={`aile-${w.id}`}>{w.from}–{w.to} · {w.title}</h2>
+                            <a className="btn btn--small" href={`/ailes/${w.id}`} aria-label={`Entrer dans l’aile ${w.from}–${w.to}`}>Entrer dans l’aile</a>
+                        </div>
                         <ul className="exhibit-list">
                             {items.map((e) => (
                                 <li key={e.id} data-platform={`exhibit-${e.id}`}>
@@ -113,7 +116,7 @@ export function CollectionsPage ()
                 : <ul className="exhibit-list">{restored.map((id) => { const e = catalogue.byId.get(id); return e && <li key={id} data-platform={`exhibit-${id}`}><a href={exhibitPath(id)}>{e.title}</a><span className="meta">{e.year} · {ROOM_LABELS[e.room]}</span></li>; })}</ul>}
             <h2>Cartes de la Roulette du Temps ({cards.length})</h2>
             {cards.length === 0
-                ? <p>Pas encore de carte. <a href="/roulette">Aller au Salon des Probabilités</a></p>
+                ? <p>Pas encore de carte. <a href="/roulette">Ouvrir la Roulette du Temps</a></p>
                 : <ul className="cards">{cards.map((c, index) => <CardItem key={c.operationId} exhibitId={c.exhibitId} rarity={c.rarity} index={index} />)}</ul>}
         </Page>
     );

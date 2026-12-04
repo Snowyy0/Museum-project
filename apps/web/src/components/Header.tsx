@@ -1,19 +1,10 @@
-import { useStore, updateSettings, type Settings } from '../state/store';
 import type { Route } from '../router';
 
 const NAV: Array<{ href: string; label: string; match: Route['name'][] }> = [
-    { href: '/', label: 'Accueil', match: ['lobby'] },
     { href: '/expositions', label: 'Expositions', match: ['list', 'wing', 'exhibit'] },
     { href: '/visites', label: 'Visites guidées', match: ['tours'] },
     { href: '/collections', label: 'Collections', match: ['collections'] },
     { href: '/a-propos', label: 'À propos', match: ['about'] }
-];
-
-const SIZES: Array<{ value: Settings['textScale']; label: string }> = [
-    { value: 1, label: 'Texte normal' },
-    { value: 1.25, label: 'Texte grand' },
-    { value: 1.5, label: 'Texte très grand' },
-    { value: 2, label: 'Texte agrandi (200 %)' }
 ];
 
 export function Logo ()
@@ -28,33 +19,24 @@ export function Logo ()
 
 export function Header ({ route, onSettings }: { route: Route; onSettings: () => void })
 {
-    const textScale = useStore((s) => s.settings.textScale);
     return (
         <header className="site-header" data-platform="site-header">
-            <a className="brand" href="/">
+            <a className="brand" href="/" aria-label="MUSEA 2046, retour à l’accueil" aria-current={route.name === 'lobby' ? 'page' : undefined}>
                 <Logo />
                 <span><strong>MUSEA 2046</strong><small>Le musée d’un futur que nous avons vécu</small></span>
             </a>
             <nav className="site-nav" aria-label="Navigation principale">
                 <ul>
                     {NAV.map((n) => (
-                        <li key={n.href}>
-                            <a href={n.href} aria-current={n.match.includes(route.name) ? 'page' : undefined}>{n.label}</a>
+                        <li key={n.href} className={n.href === '/a-propos' ? 'site-nav__secondary' : undefined}>
+                            <a href={n.href} aria-current={n.match.includes(route.name) ? (route.name === 'wing' || route.name === 'exhibit' ? 'location' : 'page') : undefined}>{n.label}</a>
                         </li>
                     ))}
                 </ul>
             </nav>
-            <div className="header-tools">
-                <div role="group" aria-label="Taille du texte" className="header-tools__sizes">
-                    {SIZES.map((s) => (
-                        <button key={s.value} type="button" className="btn btn--small" aria-pressed={textScale === s.value}
-                            aria-label={s.label} onClick={() => updateSettings({ textScale: s.value })}>
-                            A
-                        </button>
-                    ))}
-                </div>
-                <button type="button" className="btn btn--small" onClick={onSettings}>Réglages et pause</button>
-            </div>
+            <button type="button" className="btn btn--small site-header__settings" aria-label="Réglages et pause" onClick={onSettings}>
+                Réglages
+            </button>
         </header>
     );
 }

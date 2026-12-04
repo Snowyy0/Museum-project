@@ -107,7 +107,8 @@ export default function App ()
         if (store.get().balance < 1 && !pendingOp.current)
         {
             sfx.error();
-            setSpin({ spinning: false, result: null, error: 'Il te faut un jeton Mémoire pour lancer la roue.' });
+            setSpin({ spinning: false, result: null, error: null });
+            announce(t('noToken'));
             guideNoToken();
             spinningRef.current = false;
             return;
@@ -142,7 +143,7 @@ export default function App ()
             const insufficient = error instanceof VisitError && error.code === 'INSUFFICIENT_TOKENS';
             if (insufficient) pendingOp.current = null;
             sfx.error();
-            setSpin({ spinning: false, result: null, error: insufficient ? 'Il te faut un jeton Mémoire pour lancer la roue.' : 'La roue n’a pas répondu. Réessaie : le même tirage sera rejoué.' });
+            setSpin({ spinning: false, result: null, error: insufficient ? 'Il te faut un jeton Mémoire pour lancer la roue.' : 'La roue n’a pas répondu. Réessaie pour reprendre le même tirage.' });
         }
         finally { spinningRef.current = false; }
     }, []);
@@ -153,6 +154,12 @@ export default function App ()
             case 'talk': guideTalk(wingId); break;
             case 'coffee': setCoffeeOpen(true); break;
             case 'start-tour': startTour(catalogue.tours[0]?.id ?? ''); break;
+            case 'all-years':
+                store.set({ yearFilter: null });
+                announce('Toutes les années de l’aile.');
+                // Keep the keyboard at the filter after the guide's reset action.
+                document.getElementById('year-select')?.focus();
+                break;
             case 'terminal': {
                 const sel = document.getElementById('year-select');
                 sel?.scrollIntoView({ block: 'center', behavior: store.get().settings.reducedEffects ? 'auto' : 'smooth' });
@@ -164,7 +171,6 @@ export default function App ()
             case 'gallery-next':
                 if (wingId) store.set({ gallery: { wingId, index: Math.max(0, Math.min(roomCount - 1, room + (cmd === 'gallery-next' ? 1 : -1))) } });
                 break;
-            case 'all-years': store.set({ yearFilter: null }); announce('Toutes les années de l’aile.'); break;
         }
     }, [wingId, room, roomCount, doSpin]);
 
@@ -243,14 +249,14 @@ export default function App ()
             <a className="skip-link" href={target ? "#lieu" : "#contenu"}>Aller aux commandes du lieu</a>
             <Header route={route} onSettings={() => setSettingsOpen(true)} />
             <main id="contenu" tabIndex={-1}>
-                <div className="stage-wrap" hidden={!target}>
+                <div className={sceneKind === 'Roulette' ? "stage-wrap stage-wrap--roulette" : "stage-wrap"} hidden={!target}>
                     {target && <div className="below">
                         {sceneKind === 'Roulette'
                             ? <RoulettePanel onSpin={() => void doSpin()} spinning={spin.spinning} result={spin.result} error={spin.error} />
                             : <PlacesPanel
                                 key={wingId ?? 'lobby'}
                                 title={wing ? `Aile ${wing.from}–${wing.to} · ${wing.title}` : 'Le hall de MUSEA'}
-                                intro={wing ? wing.question : 'Quatre portes ouvrent sur quatre décennies. Choisis une porte, parle à MUSEA ou commence la visite guidée.'}
+                                intro={wing ? wing.question : 'Choisis une période à explorer ou commence la visite guidée.'}
                                 places={places}
                                 wingId={wingId ?? undefined}
                                 gallery={room}
@@ -258,10 +264,14 @@ export default function App ()
                                 onGallery={(direction) => runCommand(direction === -1 ? 'gallery-previous' : 'gallery-next')}
                                 onCommand={(p) => p.command && runCommand(p.command)}
                             />}
-                        <section className="panel" data-platform="keyboard-help" aria-labelledby="keys-title">
-                            <h2 id="keys-title">Commandes</h2>
-                            <p id="keys-summary">Clique dans la scène ou atteins-la avec Tab. Flèches ou ZQSD pour marcher, E pour interagir, Échap pour la pause. Tout est aussi faisable avec les boutons de cette page.</p>
-                            <KeysHelp scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} />
+                        <section className="panel key-panel" data-platform="keyboard-help" aria-label="Aide de la scène">
+                            <p id="keys-summary">{sceneKind === 'Roulette'
+                                ? 'Dans la scène, appuie sur Espace pour lancer la roue.'
+                                : 'Dans la scène, utilise les flèches pour marcher et E pour interagir.'} Tu peux aussi utiliser les boutons de la page.</p>
+                            <details className="disclosure">
+                                <summary>Raccourcis clavier</summary>
+                                <KeysHelp scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} />
+                            </details>
                         </section>
                     </div>}
                     <div className="stage-frame">
@@ -273,8 +283,10 @@ export default function App ()
                             </StageBoundary>}
                         </div>
                         <TourBar />
-                        <GuidePanel onAction={onGuideAction} />
-                        <MemoryMeter />
+                        <div className="stage-hud">
+                            <GuidePanel onAction={onGuideAction} />
+                            <MemoryMeter />
+                        </div>
                     </div>
                 </div>
                 {page}
@@ -284,7 +296,7 @@ export default function App ()
             {helpOpen && <Modal title="Commandes clavier" onClose={() => setHelpOpen(false)}><KeysHelp scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} /></Modal>}
             {coffeeOpen && <Modal title="Pause café avec le conservateur" onClose={() => setCoffeeOpen(false)}>
                 <p className="flush">Choisis ce qui t’intéresse : le conservateur te propose un souvenir à restaurer et t’explique pourquoi.</p>
-                <CuratorPanel headingLevel="h3" />
+                <CuratorPanel />
             </Modal>}
             <Announcements />
         </>

@@ -10,7 +10,7 @@ import { useStore, store, announce } from '../state/store';
  * The source is always shown; the local fallback is labelled when the model is unavailable.
  * Optionally the suggestion steers the Roulette du Temps towards that wing.
  */
-export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { headingLevel?: 'h2' | 'h3'; withBoost?: boolean })
+export function CuratorPanel ({ withBoost = false }: { withBoost?: boolean })
 {
     const restored = useStore((s) => s.restored);
     const settings = useStore((s) => s.settings);
@@ -19,7 +19,6 @@ export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { head
     const [rec, setRec] = useState<Recommendation | null>(null);
     const [seen, setSeen] = useState<string[]>([]);
     const [busy, setBusy] = useState(false);
-    const H = headingLevel;
 
     const ask = async (again = false): Promise<void> => {
         setBusy(true);
@@ -46,9 +45,8 @@ export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { head
     const wing = exhibit ? wingForYear(exhibit.year) : null;
     return (
         <div className="curator">
-            <H className="pixel settings-heading">Conseil du conservateur</H>
             <fieldset>
-                <legend>Ce qui t’intéresse (jusqu’à 5)</legend>
+                <legend>Choisis jusqu’à 5 thèmes</legend>
                 <div className="chips">
                     {INTEREST_TAGS.map((tag) => {
                         const on = tags.includes(tag);
@@ -60,7 +58,7 @@ export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { head
                 </div>
             </fieldset>
             <div className="guide__actions">
-                <button type="button" className="btn btn--primary" disabled={busy} onClick={() => ask(false)}>{busy ? 'Le conservateur réfléchit…' : 'Demander une suggestion'}</button>
+                <button type="button" className="btn btn--primary" disabled={busy} onClick={() => ask(false)}>{busy ? 'Le conservateur réfléchit…' : 'Trouver un souvenir'}</button>
                 {rec && <button type="button" className="btn" disabled={busy} onClick={() => ask(true)}>Une autre idée</button>}
             </div>
             {rec && exhibit && (
@@ -77,7 +75,7 @@ export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { head
                         )}
                     </div>
                     {rec.source === 'local' && <p className="curator__note">
-                        Le modèle d’IA n’a pas répondu : cette suggestion vient d’une sélection locale par mots-clés, sans données personnelles.
+                        Cette suggestion est basée sur les thèmes du musée.
                     </p>}
                 </div>
             )}

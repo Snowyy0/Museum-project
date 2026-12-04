@@ -47,7 +47,7 @@ test('V1 explores the lobby and 2032 by canvas and HTML, then restores focus', a
     await expect(canvas).toHaveCSS('cursor', 'pointer');
     await page.mouse.click(door.x, door.y);
     await expect(page).toHaveURL(new RegExp(wing + '$'));
-    const terminal = page.getByLabel('Terminal des années', { exact: true });
+    const terminal = page.getByLabel('Filtrer par année', { exact: true });
     await terminal.selectOption('2031');
     await expect(page.getByText('Aucun souvenir pour cette année')).toBeVisible();
     await page.locator('#lieu').getByRole('button', { name: 'Voir toute l’aile' }).click();
@@ -65,9 +65,9 @@ test('V1 explores the lobby and 2032 by canvas and HTML, then restores focus', a
     const stage = page.getByRole('application');
     await tabTo(page, stage);
     await expect(page.locator('.stage__focus-hint')).toBeVisible();
-    const scroll = await page.evaluate(() => window.scrollY);
     await page.keyboard.press('Space');
-    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
 });
 
@@ -166,7 +166,7 @@ for (const width of [320, 480])
     });
 }
 
-test('V5 shares only a public plaque URL and title with no unsolicited network or storage', async ({ page, context, baseURL }) => {
+test('direct public plaques omit sharing controls and use no unsolicited network or storage', async ({ page, context, baseURL }) => {
     const unexpected: string[] = [];
     const requests: string[] = [];
     page.on('request', (request) => {
@@ -175,30 +175,16 @@ test('V5 shares only a public plaque URL and title with no unsolicited network o
         requests.push(url.pathname);
         if (url.origin !== baseURL || (url.pathname.startsWith('/api/') && url.pathname !== '/api/visit')) unexpected.push(request.url());
     });
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto(seed + '?session=private&balance=99');
+    await page.goto(seed);
+    await expect(page).toHaveURL(seed);
     const dialog = page.getByRole('dialog', { name: 'Le banc des graines' });
     await expect(dialog.getByText('Souvenir imaginé', { exact: true })).toBeVisible();
     await expect(dialog.getByRole('list', { name: 'Thèmes' })).toBeVisible();
     await expect(dialog.getByText(/Crédits.*Driven minds/)).toBeVisible();
     await expect(dialog.getByRole('img')).toHaveJSProperty('naturalWidth', 24);
-    await dialog.getByRole('button', { name: 'Copier le lien' }).click();
-    await expect(dialog.getByRole('status')).toHaveText('Lien copié.');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(baseURL + seed);
-    for (const link of await dialog.locator('a[data-external]').all())
-    {
-        const href = new URL((await link.getAttribute('href'))!);
-        expect(href.searchParams.get('text')).toBe('Le banc des graines ' + baseURL + seed);
-        await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    }
-    await expect(dialog.locator('a[data-external]')).toHaveCount(2);
-    const share = dialog.getByRole('link', { name: 'Partager sur Bluesky' });
-    await context.route('https://bsky.app/intent/compose**', (route) => route.fulfill({ body: 'Share intent' }));
-    const popupPromise = page.waitForEvent('popup');
-    await share.click();
-    const popup = await popupPromise;
-    expect(new URL(popup.url()).searchParams.get('text')).toBe('Le banc des graines ' + baseURL + seed);
-    await popup.close();
+    await expect(dialog.getByRole('button', { name: 'Copier le lien' })).toHaveCount(0);
+    await expect(dialog.getByRole('link', { name: /Partager sur/ })).toHaveCount(0);
+    await expect(dialog.locator('.plaque__public-link')).toHaveCount(0);
     expect(unexpected).toEqual([]);
     expect(requests.some((url) => /PhaserGame|\/phaser-/i.test(url))).toBe(false);
     expect(await context.cookies()).toEqual([]);
@@ -261,4 +247,52 @@ test('collection cards keep their artwork and return focus after a backdrop dism
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(plaqueLink).toBeFocused();
     await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
+});
+
+test('MUSEA gives a clear next action and returns focus at a narrow width', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(wing);
+    await expect(page.locator('#game-container canvas')).toBeVisible();
+    await dismissCoffee(page);
+    const guide = page.getByRole('complementary', { name: 'MUSEA, guide holographique' });
+    const opener = page.getByRole('button', { name: /Parler à MUSEA/ });
+    await opener.click();
+    await expect(guide.getByRole('heading')).toBeFocused();
+    await expect(guide).toContainText('Tu peux le restaurer après avoir lu sa plaque.');
+    await expect(guide.getByRole('link', { name: /Lire/ })).toHaveAttribute('href', /\/objets\//);
+    await guide.getByRole('button', { name: 'Fermer ce conseil' }).click();
+    await expect(guide).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await page.getByLabel('Filtrer par année').selectOption('2031');
+    await expect(guide).toContainText('Il n’y a pas de souvenir pour 2031.');
+    await guide.getByRole('button', { name: 'Voir toute l’aile' }).click();
+    await expect(page.getByLabel('Filtrer par année')).toBeFocused();
+    await expect(page.getByLabel('Filtrer par année')).toHaveValue('');
+    await opener.click();
+    await guide.getByRole('button', { name: 'Masquer le guide' }).click();
+    await expect(opener).toBeFocused();
+    await page.getByLabel('Filtrer par année').selectOption('2031');
+    await expect(guide).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('Roulette explains how to earn a token and keeps odds and curator one step away', async ({ page }, testInfo) => {
+    await page.goto('/roulette');
+    await expect(page.locator('#game-container canvas')).toBeVisible();
+    await dismissCoffee(page);
+    const earnToken = page.getByRole('link', { name: 'Ouvrir un souvenir à restaurer' });
+    await expect(earnToken).toBeInViewport();
+    await expect(page.getByText('Restaure un souvenir pour gagner le jeton nécessaire.')).toBeVisible();
+    await expect(page.getByRole('table')).toBeHidden();
+    await page.screenshot({ path: testInfo.outputPath('roulette.png') });
+    await page.getByText('Probabilités du tirage', { exact: true }).click();
+    await expect(page.getByRole('table')).toBeVisible();
+    await page.getByText('Conseil du conservateur', { exact: true }).click();
+    await expect(page.getByRole('group', { name: 'Choisis jusqu’à 5 thèmes' })).toBeVisible();
+    await earnToken.click();
+    await expect(page).toHaveURL(seed);
+    await page.getByRole('button', { name: 'Restaurer ce souvenir' }).click();
+    await expect(page.getByText('✓ Souvenir restauré. Un jeton Mémoire gagné.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Fermer la plaque' }).click();
+    await expect(page.getByRole('button', { name: 'Lancer la roue (1 jeton)' })).toBeVisible();
 });

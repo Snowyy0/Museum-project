@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ROOM_LABELS, FICTION_LABEL, exhibitPath, wingForYear, type Exhibit } from '@musea/shared';
+import { ROOM_LABELS, FICTION_LABEL, wingForYear, type Exhibit } from '@musea/shared';
 import { catalogue } from '@musea/shared/content';
 import { Modal } from './Modal';
 import { useStore, announce } from '../state/store';
@@ -20,9 +20,6 @@ export function PlaquePanel ({ exhibit, onClose }: { exhibit: Exhibit; onClose: 
     const isRestored = restored.includes(exhibit.id);
     const wing = wingForYear(exhibit.year);
     const art = exhibit.image ?? getArtUrl(exhibit.art);
-    const publicUrl = new URL(exhibitPath(exhibit.id), location.origin).href;
-    const shareText = new URLSearchParams({ text: `${exhibit.title} ${publicUrl}` });
-    const [copyMessage, setCopyMessage] = useState('');
     const canMeasure = useStore((s) => s.audienceConsent);
     const recordedView = useRef(false);
     useEffect(() => {
@@ -32,19 +29,6 @@ export function PlaquePanel ({ exhibit, onClose }: { exhibit: Exhibit; onClose: 
         void recordPlaqueView(exhibit.id);
     }, [canMeasure, exhibit.id]);
 
-    const copyLink = async (): Promise<void> => {
-        try
-        {
-            await navigator.clipboard.writeText(publicUrl);
-            setCopyMessage('Lien copié.');
-            announce('Lien de la plaque copié.');
-        }
-        catch
-        {
-            setCopyMessage('Copie automatique indisponible. Le lien public est affiché ci-dessous.');
-            announce('Copie automatique indisponible.');
-        }
-    };
     const tourDef = tour ? catalogue.tours.find((t) => t.id === tour.id) : undefined;
     const tourIndex = tour?.index ?? -1;
     const onTour = tourDef?.stops[tourIndex] === exhibit.id;
@@ -91,7 +75,7 @@ export function PlaquePanel ({ exhibit, onClose }: { exhibit: Exhibit; onClose: 
                     {exhibit.credits && <p className="plaque__credits">Crédits · {exhibit.credits}</p>}
                 </div>
             </div>
-            <div className="plaque__actions">
+            <div className="plaque__actions plaque__restore">
                 {isRestored && status !== 'done' && <p className="status-ok flush">✓ Souvenir restauré{status === 'already' ? ' : ce souvenir l’était déjà, aucun jeton en plus.' : '.'}</p>}
                 {status === 'done' && <p className="status-ok flush" role="status">✓ Souvenir restauré. Un jeton Mémoire gagné.</p>}
                 {!isRestored && status !== 'error' && (
@@ -100,27 +84,24 @@ export function PlaquePanel ({ exhibit, onClose }: { exhibit: Exhibit; onClose: 
                     </button>
                 )}
                 {status === 'error' && !isRestored && <>
-                    <p className="status-error flush">La restauration n’a pas abouti. La plaque reste lisible.</p>
+                    <p className="status-error flush">La restauration n’a pas abouti. Tu peux réessayer.</p>
                     <button type="button" className="btn btn--primary" onClick={restore}>Réessayer</button>
                 </>}
             </div>
             {onTour && tourDef && (
-                <nav aria-label="Visite guidée" className="plaque__actions">
-                    <button type="button" className="btn btn--small" onClick={endTour}>Quitter la visite</button>
-                    <span>{tourDef.title} · Étape {tourIndex + 1} sur {tourDef.stops.length}</span>
-                    <button type="button" className="btn btn--small" disabled={tourIndex === 0} onClick={() => goToTourStop(tourIndex - 1)}>Étape précédente</button>
-                    {tourIndex < tourDef.stops.length - 1
-                        ? <button type="button" className="btn btn--small btn--primary" onClick={() => goToTourStop(tourIndex + 1)}>Étape suivante</button>
-                        : <button type="button" className="btn btn--small btn--primary" onClick={endTour}>Terminer la visite</button>}
+                <nav aria-label="Visite guidée" className="plaque__tour">
+                    <p><strong>Étape {tourIndex + 1} sur {tourDef.stops.length}</strong> · {tourDef.title}</p>
+                    <div className="plaque__actions">
+                        {tourIndex > 0 && <button type="button" className="btn btn--small" onClick={() => goToTourStop(tourIndex - 1)}>Étape précédente</button>}
+                        {tourIndex < tourDef.stops.length - 1
+                            ? <>
+                                <button type="button" className={isRestored ? 'btn btn--small btn--primary' : 'btn btn--small'} onClick={() => goToTourStop(tourIndex + 1)}>Étape suivante</button>
+                                <button type="button" className="btn btn--small btn--quiet" onClick={endTour}>Quitter la visite</button>
+                            </>
+                            : <button type="button" className="btn btn--small" onClick={endTour}>Terminer la visite</button>}
+                    </div>
                 </nav>
             )}
-            <nav aria-label="Partager cette plaque" className="plaque__actions">
-                <a className="btn btn--small" href={`https://bsky.app/intent/compose?${shareText}`} target="_blank" rel="noopener noreferrer" data-external>Partager sur Bluesky</a>
-                <a className="btn btn--small" href={`https://mastodon.social/share?${shareText}`} target="_blank" rel="noopener noreferrer" data-external>Partager sur Mastodon</a>
-                <button type="button" className="btn btn--small" onClick={() => void copyLink()}>Copier le lien</button>
-            </nav>
-            {copyMessage && <p className="flush" role="status">{copyMessage}</p>}
-            <a className="plaque__public-link" href={exhibitPath(exhibit.id)}>{publicUrl}</a>
         </Modal>
     );
 }

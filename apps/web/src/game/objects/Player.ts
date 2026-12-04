@@ -8,16 +8,20 @@ export class Player
     private shadow: GameObjects.Ellipse;
     private dir: PlayerDir = 'up';
     private moving = false;
+    private position: { x: number; y: number };
 
-    constructor (scene: Scene, x: number, y: number)
+    constructor (scene: Scene, x: number, y: number, scale = 1)
     {
-        this.shadow = scene.add.ellipse(x, y, 12, 4, 0x000000, 0.35);
-        this.sprite = scene.add.sprite(x, y, 'player', 'up-idle-0').setOrigin(0.5, 1);
+        this.position = { x, y };
+        this.shadow = scene.add.ellipse(x, y, 12 * scale, 4 * scale, 0x000000, 0.45);
+        this.sprite = scene.add.sprite(x, y, 'player', 'up-idle-0').setOrigin(0.5, 1).setScale(scale);
         this.sprite.play('player-up-idle');
     }
 
     setPosition (x: number, y: number): void
     {
+        this.position.x = x;
+        this.position.y = y;
         this.sprite.setPosition(Math.round(x), Math.round(y));
         this.shadow.setPosition(Math.round(x), Math.round(y));
         this.sprite.setDepth(y + 0.5);
@@ -49,6 +53,6 @@ export class Player
         this.sprite.anims.timeScale = factor;
     }
 
-    get x (): number { return this.sprite.x; }
-    get y (): number { return this.sprite.y; }
+    get x (): number { return this.position.x; }
+    get y (): number { return this.position.y; }
 }

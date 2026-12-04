@@ -52,9 +52,8 @@ export abstract class MuseumScene extends Scene
 
     protected addAmbient (config: Types.Tweens.TweenBuilderConfig): Tweens.Tween
     {
-        const tween = this.tweens.add(config);
+        const tween = this.tweens.add({ ...config, paused: this.reduced });
         this.ambient.push(tween);
-        if (this.reduced) { tween.seek(0); tween.pause(); }
         return tween;
     }
 
@@ -73,7 +72,7 @@ export abstract class MuseumScene extends Scene
         this.reduced = state.settings.reducedEffects;
         for (const tween of this.ambient)
         {
-            if (this.reduced) { tween.seek(0); tween.pause(); }
+            if (this.reduced) tween.pause();
             else tween.resume();
         }
         for (const emitter of this.emitters)

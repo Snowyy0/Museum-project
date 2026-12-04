@@ -23,10 +23,10 @@ export function lobbyPlaces (): Place[]
             id: `door-${w.id}`, kind: 'door', href: `/ailes/${w.id}`,
             label: `Porte ${i + 1} · ${w.from}–${w.to}`, detail: w.title
         })),
-        { id: 'musea', kind: 'guide', command: 'talk', label: 'Parler à MUSEA', detail: 'Le guide holographique' },
+        { id: 'musea', kind: 'guide', command: 'talk', label: 'Parler à MUSEA', detail: 'Un conseil pour ta visite' },
         { id: 'coffee', kind: 'coffee', command: 'coffee', label: 'Comptoir Litha', detail: 'Une pause café avec le conservateur' },
         { id: 'collections', kind: 'collections', href: '/collections', label: 'Vitrine des collections', detail: 'Souvenirs restaurés et cartes' },
-        { id: 'roulette', kind: 'roulette', href: '/roulette', label: 'Salon des Probabilités', detail: 'La Roulette du Temps' }
+        { id: 'roulette', kind: 'roulette', href: '/roulette', label: 'Roulette du Temps', detail: 'Utiliser tes jetons Mémoire' }
     ];
 }
 
@@ -37,7 +37,7 @@ export function wingPlaces (wingId: WingId): Place[]
             id: `case-${e.id}`, kind: 'case', href: exhibitPath(e.id), label: e.title, detail: `${e.year} · Souvenir imaginé`
         })),
         { id: 'terminal', kind: 'terminal', command: 'terminal', label: 'Terminal des années', detail: 'Filtrer l’aile par année' },
-        { id: 'guide', kind: 'guide', command: 'talk', label: 'Parler à MUSEA', detail: 'Projecteur du guide' },
+        { id: 'guide', kind: 'guide', command: 'talk', label: 'Parler à MUSEA', detail: 'Un conseil pour cette aile' },
         { id: 'exit', kind: 'exit', href: '/', label: 'Retour au hall', detail: 'Sortie de l’aile' }
     ];
 }

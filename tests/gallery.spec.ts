@@ -61,3 +61,45 @@ test('an eight-case wing keeps every exhibit reachable and supports a local plaq
     await expect(page.getByRole('dialog').getByRole('img')).toHaveJSProperty('naturalWidth', 32);
     await expect(canvas).toHaveCount(0);
 });
+
+test('the lobby supports pointer and keyboard movement with pixel feedback', async ({ page, baseURL }, testInfo) => {
+    const dev = new URL(baseURL!);
+    dev.port = String(Number(dev.port) + 1);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(dev.origin);
+    const canvas = page.locator('#game-container canvas');
+    await expect(canvas).toBeVisible();
+    await expect(page.locator('litha-coffee-loader')).toHaveCount(0, { timeout: 15000 });
+    const guideY = await page.evaluate(() => {
+        const game = (window as typeof window & { __museaGame?: {
+            scene: { getScene: (key: string) => { musea?: { y: number } } }
+        } }).__museaGame;
+        return game?.scene.getScene('Lobby').musea?.y;
+    });
+    expect(guideY).toBe(196);
+    await page.getByRole('application').focus();
+    const scroll = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press('Space');
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    const rect = (await canvas.boundingBox())!;
+    const point = (x: number, y: number) => ({ x: rect.x + rect.width * x / 640, y: rect.y + rect.height * y / 360 });
+    const door = point(196, 125);
+    await page.mouse.move(door.x, door.y);
+    await expect(canvas).toHaveCSS('cursor', 'pointer');
+    await page.screenshot({ path: testInfo.outputPath('pixel-lobby.png') });
+    const floor = point(360, 336);
+    await page.mouse.click(floor.x, floor.y);
+    const position = async (): Promise<number> => page.evaluate(() => {
+        const game = (window as typeof window & { __museaGame?: {
+            scene: { getScene: (key: string) => { player?: { x: number } } }
+        } }).__museaGame;
+        return game?.scene.getScene('Lobby').player?.x ?? 0;
+    });
+    await expect.poll(async () => Math.abs(await position() - 360)).toBeLessThan(5);
+    await expect(page.getByRole('application')).toBeFocused();
+    await page.keyboard.down('ArrowLeft');
+    try { await expect.poll(position).toBeLessThan(345); }
+    finally { await page.keyboard.up('ArrowLeft'); }
+});

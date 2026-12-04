@@ -297,7 +297,7 @@ export class Wing extends ExploreScene
                 view.marker.setVisible(this.yearFilter !== null && match);
             }
         }
-        this.miniMusea?.play(s.guide.message ? 'musea-talk' : 'musea-idle', true);
+        this.miniMusea?.play(!this.reduced && s.guide.message ? 'musea-talk' : 'musea-idle', true);
     }
 
     /** The memory comes back: colour returns to the artwork, with sparkles unless effects are reduced. */
