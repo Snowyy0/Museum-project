@@ -24,6 +24,8 @@ test('an eight-case wing keeps every exhibit reachable and supports a local plaq
     await expect(page.locator('litha-coffee-loader')).toHaveCount(0, { timeout: 15000 });
     await expect(page.getByRole('application')).toHaveAttribute('aria-label', /8 vitrines/);
     await expect(page.locator('[data-place^="case-"]')).toHaveCount(8);
+    const access = page.locator('.game-access > summary');
+    await access.click();
     await expect(page.getByText('Salle 1 sur 3')).toBeVisible();
 
     const game = page.locator('#game-container');
@@ -42,6 +44,7 @@ test('an eight-case wing keeps every exhibit reachable and supports a local plaq
         const scene = (window as typeof window & { __museaGame: { scene: { getScene: (key: string) => { gallery: number } } } }).__museaGame;
         return node.isConnected ? scene?.scene.getScene('Wing').gallery : undefined;
     })).toBe(1);
+    await access.click();
     await openCase(0, 'Vitrine test 0');
     await expect(page.getByRole('dialog').getByRole('img')).toHaveJSProperty('naturalWidth', 32);
     await page.keyboard.press('Escape');
@@ -49,12 +52,12 @@ test('an eight-case wing keeps every exhibit reachable and supports a local plaq
     await canvas.scrollIntoViewIfNeeded();
     const rect = (await canvas.boundingBox())!;
     await page.mouse.click(rect.x + rect.width * 602 / 640, rect.y + rect.height * 55 / 360);
-    await expect(page.getByText('Salle 3 sur 3')).toBeVisible();
     await expect.poll(() => game.evaluate(() =>
         (window as typeof window & { __museaGame: { scene: { getScene: (key: string) => { gallery: number } } } }).__museaGame
             ?.scene.getScene('Wing').gallery)).toBe(2);
     await openCase(1, 'Vitrine test 4');
     await page.keyboard.press('Escape');
+    await access.click();
     await expect(page.getByText('Salle 3 sur 3')).toBeVisible();
 
     await page.goto(dev.origin + '/objets/vitrine-test-4');

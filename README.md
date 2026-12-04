@@ -9,11 +9,11 @@ Musée jouable des réussites imaginées de 2006 à 2046. Les plaques et les com
 MUSEA est le guide holographique original du musée. Elle parle en français et propose des actions liées à la visite.
 
 1. Ouvre le hall. MUSEA explique comment restaurer une plaque et propose de commencer la visite.
-2. Entre dans l’aile **2026–2035** et choisis **2031** dans **Filtrer par année**. MUSEA détecte le résultat vide et peut rétablir toute l’aile en un clic. Essaie aussi **2032**, puis restaure **Le banc des graines** et referme sa plaque pour retrouver le conseil de réussite.
+2. Entre dans l’aile **2026–2035**, ouvre **Commandes du lieu**, puis choisis **2031** dans **Filtrer par année**. MUSEA détecte le résultat vide et peut rétablir toute l’aile en un clic. Essaie aussi **2032**, puis restaure **Le banc des graines** et referme sa plaque pour retrouver le conseil de réussite.
 3. Avec la fréquence **Équilibrée**, attends environ **30 secondes** dans le hall ou dans une aile sans utiliser le clavier ni la souris. MUSEA propose d’ouvrir une plaque à restaurer.
 4. Choisis **Réduire** sur le conseil pour le replier, ou **Masquer le guide** pour la faire taire. Dans **Réglages**, choisis la fréquence **Discrète**, **Équilibrée** ou **Bavarde**, puis recharge la page. Les choix sont mémorisés dans ce navigateur. **Rappeler MUSEA** dans les réglages ou **Parler à MUSEA** dans une salle appelle le guide.
 
-Le guide fonctionne au clavier, sans son et avec les animations réduites. Le stockage local `musea:guide` contient uniquement le format, le réglage d’affichage et la fréquence choisis.
+La scène occupe la fenêtre. **Plein écran** masque aussi les barres du navigateur. Les liens et filtres en HTML restent disponibles dans **Commandes du lieu**. Le guide fonctionne au clavier, sans son et avec les animations réduites. Le stockage local `musea:guide` contient uniquement le format, le réglage d’affichage et la fréquence choisis.
 
 ### Conservateur facultatif
 

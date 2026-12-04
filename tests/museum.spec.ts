@@ -39,7 +39,8 @@ test('V1 explores the lobby and 2032 by canvas and HTML, then restores focus', a
     const canvas = page.locator('#game-container canvas');
     await expect(canvas).toBeVisible();
     await dismissCoffee(page);
-    await checkPlatforms(page);
+    const access = page.locator('.game-access > summary');
+    await expect(page.locator('[data-place="door-2026-2035"]')).toBeHidden();
     await page.screenshot({ path: testInfo.outputPath('lobby.png') });
     const bounds = (await canvas.boundingBox())!;
     const door = { x: bounds.x + bounds.width * (446 / 640), y: bounds.y + bounds.height * (120 / 360) };
@@ -47,6 +48,7 @@ test('V1 explores the lobby and 2032 by canvas and HTML, then restores focus', a
     await expect(canvas).toHaveCSS('cursor', 'pointer');
     await page.mouse.click(door.x, door.y);
     await expect(page).toHaveURL(new RegExp(wing + '$'));
+    await access.click();
     const terminal = page.getByLabel('Filtrer par année', { exact: true });
     await terminal.selectOption('2031');
     await expect(page.getByText('Aucun souvenir pour cette année')).toBeVisible();
@@ -63,6 +65,7 @@ test('V1 explores the lobby and 2032 by canvas and HTML, then restores focus', a
     await expect(plaque).toBeFocused();
     await expect(terminal).toHaveValue('2032');
     await checkPlatforms(page);
+    await access.click();
     const stage = page.getByRole('application');
     await tabTo(page, stage);
     await expect(page.locator('.stage__focus-hint')).toBeVisible();
@@ -107,6 +110,7 @@ test('V3 follows and exits a tour from the hall', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#game-container canvas')).toBeVisible();
     await dismissCoffee(page);
+    await page.locator('.game-access > summary').click();
     await page.locator('[data-place="tour"]').click();
     await expect(page).toHaveURL(/objets\/atelier-sans-frontieres$/);
     await expect(page.getByRole('dialog').getByText(/Étape 1 sur 4/)).toBeVisible();
@@ -221,6 +225,7 @@ test('a texture-generation failure closes the loader and preserves HTML navigati
     await page.goto('/');
     await expect(page.getByText(/La scène animée est indisponible/)).toBeVisible({ timeout: 15000 });
     await expect(page.locator('litha-coffee-loader')).toHaveCount(0);
+    await page.locator('.game-access > summary').click();
     await expect(page.locator('[data-place="door-2026-2035"]')).toBeVisible();
 });
 
@@ -257,6 +262,7 @@ test('MUSEA gives a clear next action and returns focus at a narrow width', asyn
     await dismissCoffee(page);
     const guide = page.getByRole('complementary', { name: 'MUSEA, guide holographique' });
     const opener = page.getByRole('button', { name: /Parler à MUSEA/ });
+    await page.locator('.game-access > summary').click();
     await opener.click();
     await expect(guide.getByRole('heading')).toBeFocused();
     await expect(guide).toContainText('Tu peux le restaurer après avoir lu sa plaque.');
@@ -281,6 +287,8 @@ test('Roulette explains how to earn a token and keeps odds and curator one step 
     await page.goto('/roulette');
     await expect(page.locator('#game-container canvas')).toBeVisible();
     await dismissCoffee(page);
+    const access = page.locator('.game-access > summary');
+    await access.click();
     const earnToken = page.getByRole('link', { name: 'Ouvrir un souvenir à restaurer' });
     await expect(earnToken).toBeInViewport();
     await expect(page.getByText('Restaure un souvenir pour gagner le jeton nécessaire.')).toBeVisible();
@@ -295,6 +303,7 @@ test('Roulette explains how to earn a token and keeps odds and curator one step 
     await page.getByRole('button', { name: 'Restaurer ce souvenir' }).click();
     await expect(page.getByText('✓ Souvenir restauré. Un jeton Mémoire gagné.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Fermer la plaque' }).click();
+    await access.click();
     await expect(page.getByRole('button', { name: 'Lancer la roue (1 jeton)' })).toBeVisible();
 });
 
@@ -330,4 +339,36 @@ test('CESI guide detects idle time, remembers visibility and frequency, and can 
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('musea:guide') ?? '{}'))).toEqual({
         guideCompact: false, guideEnabled: true, guideFrequency: 'chatty'
     });
+});
+
+test('the game fills the window with the directory closed at desktop and mobile widths', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#game-container canvas')).toBeVisible();
+    await dismissCoffee(page);
+    for (const width of [1280, 390])
+    {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(page.locator('#lieu')).toBeHidden();
+        const sizing = await page.evaluate(() => {
+            const scene = document.querySelector('.stage')!.getBoundingClientRect();
+            const header = document.querySelector('header')!.getBoundingClientRect();
+            return { left: scene.left, right: scene.right, top: scene.top, headerBottom: header.bottom, bottom: scene.bottom };
+        });
+        expect(sizing).toEqual({ left: 0, right: width, top: sizing.headerBottom, headerBottom: sizing.headerBottom, bottom: 800 });
+    }
+
+    const access = page.locator('.game-access > summary');
+    await access.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-place="door-2026-2035"]')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#lieu')).toBeHidden();
+
+    if (await page.evaluate(() => document.fullscreenEnabled))
+    {
+        await page.getByRole('button', { name: 'Plein écran', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Quitter le plein écran' })).toBeVisible();
+        await page.getByRole('button', { name: 'Quitter le plein écran' }).click();
+        await expect(page.getByRole('button', { name: 'Plein écran', exact: true })).toBeVisible();
+    }
 });

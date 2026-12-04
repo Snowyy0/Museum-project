@@ -37,6 +37,8 @@ export default function App ()
     const [coffeeOpen, setCoffeeOpen] = useState(false);
     const [spin, setSpin] = useState<SpinState>({ spinning: false, result: null, error: null });
     const spinningRef = useRef(false);
+    const gameAccess = useRef<HTMLDetailsElement>(null);
+    const [fullScreen, setFullScreen] = useState(false);
     const pendingOp = useRef<{ id: string; boostWing: string | null } | null>(null);
     const [paths, setPaths] = useState({ current: pathname, previous: '', plaqueReturn: '/expositions' });
     if (paths.current !== pathname)
@@ -71,6 +73,20 @@ export default function App ()
         : sceneKind === 'Roulette' ? roulettePlaces() : [], [sceneKind, wingId]);
 
     useEffect(() => { void fetchVisit(); }, []);
+    useEffect(() => {
+        const sync = (): void => setFullScreen(document.fullscreenElement !== null);
+        document.addEventListener('fullscreenchange', sync);
+        return () => document.removeEventListener('fullscreenchange', sync);
+    }, []);
+
+    const toggleFullscreen = async (): Promise<void> => {
+        try
+        {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else await document.documentElement.requestFullscreen();
+        }
+        catch { announce('Le plein écran est indisponible dans ce navigateur.'); }
+    };
 
     useEffect(() => {
         if ((routeName !== 'lobby' && routeName !== 'wing' && routeName !== 'list') || settingsOpen || helpOpen || coffeeOpen
@@ -178,9 +194,11 @@ export default function App ()
                 store.set({ yearFilter: null });
                 announce('Toutes les années de l’aile.');
                 // Keep the keyboard at the filter after the guide's reset action.
+                if (gameAccess.current) gameAccess.current.open = true;
                 document.getElementById('year-select')?.focus();
                 break;
             case 'terminal': {
+                if (gameAccess.current) gameAccess.current.open = true;
                 const sel = document.getElementById('year-select');
                 sel?.scrollIntoView({ block: 'center', behavior: store.get().settings.reducedEffects ? 'auto' : 'smooth' });
                 sel?.focus();
@@ -266,34 +284,43 @@ export default function App ()
 
     return (
         <>
-            <a className="skip-link" href={target ? "#lieu" : "#contenu"}>Aller aux commandes du lieu</a>
+            <a className="skip-link" href={target ? "#lieu" : "#contenu"} onClick={() => {
+                if (target && gameAccess.current) gameAccess.current.open = true;
+            }}>Aller aux commandes du lieu</a>
             <Header route={route} onSettings={() => setSettingsOpen(true)} />
-            <main id="contenu" tabIndex={-1}>
-                <div className={sceneKind === 'Roulette' ? "stage-wrap stage-wrap--roulette" : "stage-wrap"} hidden={!target}>
-                    {target && <div className="below">
-                        {sceneKind === 'Roulette'
-                            ? <RoulettePanel onSpin={() => void doSpin()} spinning={spin.spinning} result={spin.result} error={spin.error} />
-                            : <PlacesPanel
-                                key={wingId ?? 'lobby'}
-                                title={wing ? `Aile ${wing.from}–${wing.to} · ${wing.title}` : 'Le hall de MUSEA'}
-                                intro={wing ? wing.question : 'Choisis une période à explorer ou commence la visite guidée.'}
-                                places={places}
-                                wingId={wingId ?? undefined}
-                                gallery={room}
-                                galleryCount={roomCount}
-                                onGallery={(direction) => runCommand(direction === -1 ? 'gallery-previous' : 'gallery-next')}
-                                onCommand={(p) => p.command && runCommand(p.command)}
-                            />}
-                        <section className="panel key-panel" data-platform="keyboard-help" aria-label="Aide de la scène">
-                            <p id="keys-summary">{sceneKind === 'Roulette'
-                                ? 'Dans la scène, appuie sur Espace pour lancer la roue.'
-                                : 'Dans la scène, utilise les flèches pour marcher et E pour interagir.'} Tu peux aussi utiliser les boutons de la page.</p>
-                            <details className="disclosure">
-                                <summary>Raccourcis clavier</summary>
-                                <KeysHelp scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} />
-                            </details>
-                        </section>
+            <main id="contenu" className={target ? 'game-main' : undefined} tabIndex={-1}>
+                <div className="stage-wrap" hidden={!target}>
+                    {target && <div className="game-tools">
+                        {document.fullscreenEnabled && <button type="button" className="btn btn--small" aria-pressed={fullScreen}
+                            onClick={() => void toggleFullscreen()}>{fullScreen ? 'Quitter le plein écran' : 'Plein écran'}</button>}
+                        <details className="game-access" key={wingId ?? sceneKind} ref={gameAccess}>
+                            <summary className="btn btn--small">Commandes du lieu</summary>
+                            <div className="below">
+                                {sceneKind === 'Roulette'
+                                    ? <RoulettePanel onSpin={() => void doSpin()} spinning={spin.spinning} result={spin.result} error={spin.error} />
+                                    : <PlacesPanel
+                                        key={wingId ?? 'lobby'}
+                                        title={wing ? `Aile ${wing.from}–${wing.to} · ${wing.title}` : 'Le hall de MUSEA'}
+                                        intro={wing ? wing.question : 'Choisis une période à explorer ou commence la visite guidée.'}
+                                        places={places}
+                                        wingId={wingId ?? undefined}
+                                        gallery={room}
+                                        galleryCount={roomCount}
+                                        onGallery={(direction) => runCommand(direction === -1 ? 'gallery-previous' : 'gallery-next')}
+                                        onCommand={(p) => p.command && runCommand(p.command)}
+                                    />}
+                                <section className="panel key-panel" data-platform="keyboard-help" aria-label="Aide de la scène">
+                                    <details className="disclosure">
+                                        <summary>Raccourcis clavier</summary>
+                                        <KeysHelp scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} />
+                                    </details>
+                                </section>
+                            </div>
+                        </details>
                     </div>}
+                    <p className="sr-only" id="keys-summary">{sceneKind === 'Roulette'
+                        ? 'Appuie sur Espace pour lancer la roue.'
+                        : 'Utilise les flèches pour marcher et E pour interagir.'} Les commandes du lieu sont également accessibles au-dessus de la scène.</p>
                     <div className="stage-frame">
                         <div className="stage">
                             {hasEnteredStage && <StageBoundary>
