@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "npm run build:loader && npm run dev -w @musea/web",
     "build:loader": "npm run build -w litha-coffee-loader",
+    "build:dlang": "node packages/dlang-vm/build-wasm.mjs",
     "lint": "eslint apps/web/src packages/shared packages/litha-coffee-loader/src",
     "test": "vitest run",
     "test:e2e": "playwright test",

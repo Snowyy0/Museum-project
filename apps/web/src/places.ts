@@ -3,8 +3,8 @@ import { catalogue } from '@musea/shared/content';
 
 // Every interactive spot in the scenery has an HTML twin built from this list, so the walk is optional.
 
-export type PlaceCommand = 'talk' | 'coffee' | 'start-tour' | 'terminal' | 'spin';
-export type PlaceKind = 'door' | 'case' | 'terminal' | 'guide' | 'exit' | 'coffee' | 'roulette' | 'tour' | 'collections' | 'spin';
+export type PlaceCommand = 'talk' | 'coffee' | 'start-tour' | 'terminal' | 'spin' | 'retro-pc';
+export type PlaceKind = 'door' | 'case' | 'terminal' | 'guide' | 'exit' | 'coffee' | 'roulette' | 'tour' | 'collections' | 'spin' | 'computer';
 
 export interface Place {
     id: string;
@@ -36,7 +36,9 @@ export function wingPlaces (wingId: WingId): Place[]
         ...exhibitsInWing(catalogue, wingId).map((e): Place => ({
             id: `case-${e.id}`, kind: 'case', href: exhibitPath(e.id), label: e.title, detail: `${e.year} · Souvenir imaginé`
         })),
-        { id: 'terminal', kind: 'terminal', command: 'terminal', label: 'Terminal des années', detail: 'Filtrer l’aile par année' },
+        ...(wingId === '2006-2015'
+            ? [{ id: 'retro-pc', kind: 'computer' as const, command: 'retro-pc' as const, label: 'Ordinateur rétro (2006)', detail: 'D-Studio · Défis langage D (WASM)' }]
+            : [{ id: 'terminal', kind: 'terminal' as const, command: 'terminal' as const, label: 'Terminal des années', detail: 'Filtrer l’aile par année' }]),
         { id: 'guide', kind: 'guide', command: 'talk', label: 'Parler à MUSEA', detail: 'Un conseil pour cette aile' },
         { id: 'exit', kind: 'exit', href: '/', label: 'Retour au hall', detail: 'Sortie de l’aile' }
     ];

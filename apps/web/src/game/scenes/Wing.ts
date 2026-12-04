@@ -14,6 +14,7 @@ import { sfx } from '../../sfx';
 interface Footprint { gx: number; gy: number; w: number; d: number }
 
 const TERMINAL: Footprint = { gx: 9, gy: 5, w: 1, d: 1 };
+const RETRO_PC: Footprint = { gx: 8, gy: 8, w: 1, d: 1 };
 const PROJECTOR: Footprint = { gx: 1, gy: 4, w: 1, d: 1 };
 const BENCH: Footprint = { gx: 8, gy: 8, w: 1, d: 2 };
 const PLANTS: Footprint[] = [{ gx: 0, gy: 0, w: 1, d: 1 }, { gx: 10, gy: 0, w: 1, d: 1 }, { gx: 0, gy: 5, w: 1, d: 1 }];
@@ -61,6 +62,11 @@ export class Wing extends ExploreScene
         return this.wing?.id === wingId && this.gallery === gallery;
     }
 
+    private hasRetroPc (): boolean
+    {
+        return this.wing?.id === '2006-2015' && this.gallery === 0;
+    }
+
     create (data: { wingId: WingId; gallery: number; focusExhibit?: string }): void
     {
         const wing = getWing(data.wingId);
@@ -93,10 +99,20 @@ export class Wing extends ExploreScene
             });
         }
         const terminal = places.find((p) => p.id === 'terminal');
+        const retroPcPlace = places.find((p) => p.id === 'retro-pc');
         const guide = places.find((p) => p.id === 'guide');
         const exit = places.find((p) => p.id === 'exit');
         const t = corner(TERMINAL.gx + 1, TERMINAL.gy + 1);
-        if (terminal) this.addSpot({ place: terminal, promptX: t.x, promptY: t.y - 50, reach: 0.95, distance: () => distToRect(this.gx, this.gy, TERMINAL), hit: { x: t.x - 12, y: t.y - 42, w: 24, h: 42 } });
+        if (!this.hasRetroPc() && terminal) this.addSpot({ place: terminal, promptX: t.x, promptY: t.y - 50, reach: 0.95, distance: () => distToRect(this.gx, this.gy, TERMINAL), hit: { x: t.x - 12, y: t.y - 42, w: 24, h: 42 } });
+        if (this.hasRetroPc() && retroPcPlace)
+        {
+            const pc = corner(RETRO_PC.gx + 1, RETRO_PC.gy + 1);
+            this.addSpot({
+                place: retroPcPlace, promptX: pc.x, promptY: pc.y - 52, reach: 1.0,
+                distance: () => distToRect(this.gx, this.gy, RETRO_PC),
+                hit: { x: pc.x - 18, y: pc.y - 46, w: 36, h: 46 }
+            });
+        }
         const pr = corner(PROJECTOR.gx + 0.5, PROJECTOR.gy + 0.5);
         if (guide) this.addSpot({ place: guide, promptX: pr.x, promptY: pr.y - 62, reach: 1.05, distance: () => distToRect(this.gx, this.gy, PROJECTOR), hit: { x: pr.x - 16, y: pr.y - 56, w: 32, h: 60 } });
         const exitRect: Footprint = { gx: 0, gy: EXIT_TILES.from, w: 0.1, d: EXIT_TILES.to - EXIT_TILES.from };
@@ -251,10 +267,20 @@ export class Wing extends ExploreScene
 
     private buildFurniture (): void
     {
-        const t = corner(TERMINAL.gx + 1, TERMINAL.gy + 1);
-        this.add.image(t.x, t.y - 6, 'terminal').setOrigin(0.5, 1).setDepth(t.y);
-        const scr = this.add.rectangle(t.x, t.y - 34, 16, 11, 0x78f2eb, 0.12).setDepth(t.y + 0.1).setBlendMode(BlendModes.ADD);
-        this.time.addEvent({ delay: 90, loop: true, callback: () => scr.setAlpha(this.reduced ? 0.12 : 0.05 + Math.random() * 0.25) });
+        if (this.hasRetroPc())
+        {
+            const pc = corner(RETRO_PC.gx + 1, RETRO_PC.gy + 1);
+            this.add.image(pc.x, pc.y - 2, 'retro-pc').setOrigin(0.5, 1).setDepth(pc.y);
+            const crtGlow = this.add.rectangle(pc.x - 4, pc.y - 34, 13, 9, 0x6cb8ff, 0.16).setDepth(pc.y + 0.1).setBlendMode(BlendModes.ADD);
+            this.time.addEvent({ delay: 140, loop: true, callback: () => crtGlow.setAlpha(this.reduced ? 0.16 : 0.1 + Math.random() * 0.18) });
+        }
+        else
+        {
+            const t = corner(TERMINAL.gx + 1, TERMINAL.gy + 1);
+            this.add.image(t.x, t.y - 6, 'terminal').setOrigin(0.5, 1).setDepth(t.y);
+            const scr = this.add.rectangle(t.x, t.y - 34, 16, 11, 0x78f2eb, 0.12).setDepth(t.y + 0.1).setBlendMode(BlendModes.ADD);
+            this.time.addEvent({ delay: 90, loop: true, callback: () => scr.setAlpha(this.reduced ? 0.12 : 0.05 + Math.random() * 0.25) });
+        }
 
         const pr = corner(PROJECTOR.gx + 1, PROJECTOR.gy + 1);
         const pc = corner(PROJECTOR.gx + 0.5, PROJECTOR.gy + 0.5);
@@ -266,8 +292,11 @@ export class Wing extends ExploreScene
         this.addAmbient({ targets: this.miniMusea, y: pc.y - 6, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.flicker(this.miniMusea, 0.9);
 
-        const b = corner(BENCH.gx + BENCH.w, BENCH.gy + BENCH.d);
-        this.add.image(b.x + 10, b.y + 4, 'iso-bench').setOrigin(0.5, 1).setDepth(b.y);
+        if (!this.hasRetroPc())
+        {
+            const b = corner(BENCH.gx + BENCH.w, BENCH.gy + BENCH.d);
+            this.add.image(b.x + 10, b.y + 4, 'iso-bench').setOrigin(0.5, 1).setDepth(b.y);
+        }
         for (const p of PLANTS)
         {
             const c = corner(p.gx + 0.5, p.gy + 0.5);
@@ -334,7 +363,12 @@ export class Wing extends ExploreScene
     private blocked (x: number, y: number): boolean
     {
         if (x < 0.3 || y < 0.3 || x > GRID - 0.3 || y > GRID - 0.3) return true;
-        const solid = [...this.cases.map((view) => view.slot), TERMINAL, PROJECTOR, BENCH, ...PLANTS];
+        const solid = [
+            ...this.cases.map((view) => view.slot),
+            ...(this.hasRetroPc() ? [RETRO_PC] : [TERMINAL, BENCH]),
+            PROJECTOR,
+            ...PLANTS
+        ];
         return solid.some((f) => x > f.gx - 0.22 && x < f.gx + f.w + 0.22 && y > f.gy - 0.22 && y < f.gy + f.d + 0.22);
     }
 
