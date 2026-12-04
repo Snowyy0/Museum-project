@@ -132,28 +132,9 @@ function makeMusea (scene: Scene): void
 {
     const W = 26;
     const H = 44;
-    const c1 = '#78f2eb'; const c2 = '#3fc9d6'; const c3 = '#1f8fa8'; const hi = '#e8fffd';
     makeTexture(scene, 'musea', W * 2, H, (ctx) => {
-        for (let f = 0; f < 2; f++)
-        {
-            const o = f * W;
-            rect(ctx, o + 11, 0, 4, 3, c2); rect(ctx, o + 12, 0, 2, 1, hi);
-            rect(ctx, o + 8, 3, 10, 9, c2);
-            rect(ctx, o + 9, 4, 8, 7, c1);
-            rect(ctx, o + 8, 3, 10, 2, c3);
-            rect(ctx, o + 7, 4, 2, 9, c3); rect(ctx, o + 17, 4, 2, 9, c3);
-            rect(ctx, o + 10, 7, 1, 1, hi); rect(ctx, o + 15, 7, 1, 1, hi);
-            rect(ctx, o + 11, 9, 4, 1, c2);
-            rect(ctx, o + 12, 12, 2, 1, c2);
-            rect(ctx, o + 8, 13, 10, 10, c2);
-            rect(ctx, o + 9, 13, 8, 2, c1);
-            rect(ctx, o + 11, 16, 4, 1, hi); rect(ctx, o + 12, 17, 2, 2, hi); rect(ctx, o + 11, 19, 4, 1, hi);
-            rect(ctx, o + 6, 14, 2, 8, c3); rect(ctx, o + 6, 22, 2, 1, c1);
-            if (f === 0) { rect(ctx, o + 18, 15, 5, 2, c3); rect(ctx, o + 23, 14, 2, 3, c1); }
-            else { rect(ctx, o + 18, 11, 2, 6, c3); rect(ctx, o + 19, 8, 2, 3, c1); }
-            const skirt = [[7, 23, 12], [6, 27, 14], [5, 31, 16], [4, 35, 18], [3, 39, 20]];
-            skirt.forEach(([x, y, w], i) => { rect(ctx, o + x, y, w, 4, i % 2 ? c3 : c2); rect(ctx, o + x + 2, y, 2, 4, c1); });
-        }
+        drawMusea(ctx);
+        drawMusea(ctx, W, true);
         // Hologram scanlines and fade towards the projector.
         const img = ctx.getImageData(0, 0, W * 2, H);
         for (let y = 0; y < H; y++)
@@ -173,4 +154,48 @@ function makeMusea (scene: Scene): void
     tex.add('1', 0, W, 0, W, H);
     scene.anims.create({ key: 'musea-idle', frames: [{ key: 'musea', frame: '0' }], frameRate: 1, repeat: -1 });
     scene.anims.create({ key: 'musea-talk', frames: [{ key: 'musea', frame: '0' }, { key: 'musea', frame: '1' }], frameRate: 3, repeat: -1 });
+}
+
+function drawMusea (ctx: Ctx, o = 0, waving = false): void
+{
+    const c1 = '#78f2eb';
+    const c2 = '#3fc9d6';
+    const c3 = '#1f8fa8';
+    const hi = '#e8fffd';
+    rect(ctx, o + 11, 0, 4, 3, c2); rect(ctx, o + 12, 0, 2, 1, hi);
+    rect(ctx, o + 8, 3, 10, 9, c2);
+    rect(ctx, o + 9, 4, 8, 7, c1);
+    rect(ctx, o + 8, 3, 10, 2, c3);
+    rect(ctx, o + 7, 4, 2, 9, c3); rect(ctx, o + 17, 4, 2, 9, c3);
+    rect(ctx, o + 10, 7, 1, 1, hi); rect(ctx, o + 15, 7, 1, 1, hi);
+    rect(ctx, o + 11, 9, 4, 1, c2);
+    rect(ctx, o + 12, 12, 2, 1, c2);
+    rect(ctx, o + 8, 13, 10, 10, c2);
+    rect(ctx, o + 9, 13, 8, 2, c1);
+    rect(ctx, o + 11, 16, 4, 1, hi); rect(ctx, o + 12, 17, 2, 2, hi); rect(ctx, o + 11, 19, 4, 1, hi);
+    rect(ctx, o + 6, 14, 2, 8, c3); rect(ctx, o + 6, 22, 2, 1, c1);
+    if (!waving) { rect(ctx, o + 18, 15, 5, 2, c3); rect(ctx, o + 23, 14, 2, 3, c1); }
+    else { rect(ctx, o + 18, 11, 2, 6, c3); rect(ctx, o + 19, 8, 2, 3, c1); }
+    const skirt = [[7, 23, 12], [6, 27, 14], [5, 31, 16], [4, 35, 18], [3, 39, 20]];
+    skirt.forEach(([x, y, w], i) => { rect(ctx, o + x, y, w, 4, i % 2 ? c3 : c2); rect(ctx, o + x + 2, y, 2, 4, c1); });
+}
+
+
+let portrait: string | undefined;
+
+export function getMuseaPortrait (): string | undefined
+{
+    if (portrait) return portrait;
+    try
+    {
+        const canvas = document.createElement('canvas');
+        canvas.width = 26;
+        canvas.height = 44;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return undefined;
+        drawMusea(ctx, 0, true);
+        portrait = canvas.toDataURL();
+        return portrait;
+    }
+    catch { return undefined; }
 }

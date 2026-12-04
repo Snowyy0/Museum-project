@@ -372,3 +372,36 @@ test('the game fills the window with the directory closed at desktop and mobile 
         await expect(page.getByRole('button', { name: 'Plein écran', exact: true })).toBeVisible();
     }
 });
+
+test('redesigned galleries show real restored progress, display cases, and direct tour links at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('**/api/visit', (route) => route.fulfill({
+        json: {
+            balance: 0,
+            restored: ['banc-des-graines'],
+            cards: [
+                { exhibitId: 'banc-des-graines', rarity: 'rare', operationId: 'first-card' },
+                { exhibitId: 'banc-des-graines', rarity: 'commune', operationId: 'duplicate-card' }
+            ]
+        }
+    }));
+    await page.goto('/expositions');
+    await page.getByLabel('Période').selectOption('2026-2035');
+    await page.getByLabel('Année', { exact: true }).selectOption('2032');
+    await expect(page.locator('.museum-display-case')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'Le banc des graines', exact: true })).toBeVisible();
+    await expect(page.locator('.museum-display-case img')).toHaveJSProperty('naturalWidth', 24);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    await page.getByRole('link', { name: 'Visites guidées', exact: true }).click();
+    await expect(page.locator('.museum-itinerary li')).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'Commencer la visite' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    await page.getByRole('link', { name: 'Collections', exact: true }).click();
+    await expect(page.getByRole('progressbar', { name: 'Souvenirs restaurés' })).toHaveJSProperty('value', 1);
+    await expect(page.getByRole('progressbar', { name: 'Cartes différentes' })).toHaveJSProperty('value', 1);
+    await expect(page.locator('.museum-roulette-card')).toHaveCount(2);
+    await expect(page.locator('.museum-restored')).toContainText('Restauré');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});

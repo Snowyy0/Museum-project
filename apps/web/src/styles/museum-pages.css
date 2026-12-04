@@ -1,0 +1,217 @@
+/* The HTML galleries use the same pixel type and palette as the playable museum. */
+main:has(.museum-page) { max-width: none; padding: 0; }
+.museum-page {
+    --gallery-dark: #170f18;
+    --gallery-gold: #edb564;
+    --gallery-ink: #26180f;
+    --gallery-paper: #f1d2a0;
+    --gallery-cut: polygon(10px 0, calc(100% - 10px) 0, calc(100% - 10px) 4px, calc(100% - 4px) 4px,
+        calc(100% - 4px) 10px, 100% 10px, 100% calc(100% - 10px), calc(100% - 4px) calc(100% - 10px),
+        calc(100% - 4px) calc(100% - 4px), calc(100% - 10px) calc(100% - 4px), calc(100% - 10px) 100%,
+        10px 100%, 10px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 10px),
+        0 calc(100% - 10px), 0 10px, 4px 10px, 4px 4px, 10px 4px);
+    min-height: calc(100svh - 60px);
+    background-color: #241510;
+    background-image: linear-gradient(180deg, rgb(24 13 12 / .12) 0, rgb(24 13 12 / .25) 480px, #241510 1120px), url('/museum/gallery.webp');
+    background-position: center top;
+    background-repeat: no-repeat;
+    background-size: 100% 1120px, max(100%, 1150px) auto;
+    padding: clamp(24px, 3vw, 52px) clamp(12px, 4.5vw, 72px) clamp(40px, 7vw, 110px);
+}
+.museum-page--tours {
+    background-size: 100% 108%, cover;
+    background-image: linear-gradient(180deg, rgb(19 10 13 / .13), rgb(19 10 13 / .3) 69%, rgb(24 13 12 / .08)), url('/museum/gallery.webp');
+    background-position: center center;
+}
+.museum-page__inner { max-width: 1260px; margin-inline: auto; }
+.museum-page h1, .museum-page h2 { font-family: var(--font-pixel); color: var(--color-amber); line-height: 1.55; overflow-wrap: anywhere; }
+.museum-page h2 { font-size: clamp(.76rem, 1.15vw, 1rem); }
+.museum-frame {
+    --frame-fill: var(--gallery-dark);
+    --frame-edge: var(--gallery-gold);
+    position: relative; isolation: isolate;
+    filter: drop-shadow(0 4px 0 #10070a);
+}
+.museum-frame::before, .museum-frame::after {
+    content: ''; position: absolute; z-index: -1; pointer-events: none;
+    clip-path: var(--gallery-cut);
+}
+.museum-frame::before {
+    inset: 0;
+    background: linear-gradient(180deg, var(--frame-edge) 0 2px, #81512e 4px, var(--frame-edge) 5px, #976036 58%, var(--frame-edge) 100%);
+}
+.museum-frame::after { inset: 4px; background: var(--frame-fill); }
+.museum-heading { text-align: center; margin: 0 auto clamp(20px, 3vw, 38px); }
+.museum-heading__sign {
+    --frame-fill: linear-gradient(180deg, #331a2e, #251429);
+    display: table; margin: 0 auto; max-width: 100%; padding: .75em 1.25em;
+    font-size: clamp(1.05rem, 3.1vw, 2rem); letter-spacing: .02em; text-shadow: 2px 3px #3e1810;
+}
+.museum-page--tours .museum-heading__sign { --frame-fill: linear-gradient(180deg, #452119, #2b1519); }
+.museum-heading p {
+    width: fit-content; max-width: min(100%, 65ch); padding: 5px 12px;
+    margin: var(--space-3) auto 0; color: var(--color-text); background: rgb(25 13 12 / .88);
+}
+.museum-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); max-width: 720px; margin: auto; }
+.museum-filters .field { --frame-fill: #2a1c18; padding: var(--space-4) var(--space-5); }
+.museum-filters label { color: var(--color-amber); font-weight: 700; }
+.museum-filters select { width: 100%; min-width: 0; border-color: var(--gallery-gold); }
+.museum-count { display: table; margin: var(--space-2) auto var(--space-4); padding: 4px 10px; color: var(--color-muted); background: rgb(25 13 12 / .92); }
+.museum-shelves { display: grid; gap: var(--space-5); }
+.museum-shelf {
+    --era: #edb564;
+    --era-shadow: #50361d;
+    padding: clamp(10px, 2vw, 22px);
+    background: linear-gradient(#3c281f, #281a17);
+    border: 2px solid #ae7847;
+    box-shadow: inset 0 2px #eed098, inset 0 -4px #8d5c38, 0 5px #140a08;
+}
+.museum-shelf[data-era='2016-2025'] { --era: #79dcd0; --era-shadow: #1b463e; }
+.museum-shelf[data-era='2026-2035'] { --era: #d2a5fb; --era-shadow: #3d2b4b; }
+.museum-shelf[data-era='2036-2046'] { --era: #efca78; --era-shadow: #59401e; }
+.museum-shelf__heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.museum-shelf__heading h2 {
+    --frame-edge: var(--era);
+    --frame-fill: linear-gradient(180deg, var(--era-shadow), #271923);
+    margin: 0; color: var(--color-text); padding: var(--space-3) var(--space-4);
+}
+.museum-shelf__heading h2 span { color: var(--era); }
+.museum-wing-link { border-color: var(--era); color: var(--era); font-weight: 700; }
+.museum-shelf__body { display: grid; grid-template-columns: clamp(76px, 11vw, 138px) minmax(0, 1fr); align-items: stretch; gap: var(--space-3); }
+.museum-door {
+    align-self: end; height: min(200px, 20vw); min-height: 96px; display: grid; place-items: center;
+    border: 4px solid var(--era); border-radius: 50% 50% 5px 5px / 38% 38% 5px 5px;
+    background: radial-gradient(ellipse at bottom, var(--era-shadow), #211827 60%, #120d17);
+    box-shadow: inset 0 0 0 3px var(--era-shadow), inset 0 -10px 30px var(--era-shadow), 0 3px 0 #080407;
+}
+.museum-door img { filter: drop-shadow(0 0 9px var(--era)); }
+.museum-display-cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); padding: 0; margin: 0; list-style: none; }
+.museum-display-case { display: grid; min-width: 0; box-shadow: 0 3px 0 #140a08; }
+.museum-display-case__link {
+    display: grid; grid-template-rows: auto 1fr; overflow: hidden; min-width: 0;
+    color: var(--gallery-ink); text-decoration: none; border: 2px solid var(--era); border-radius: 4px;
+}
+.museum-page .museum-display-case__link:is(:hover, :focus-visible) { color: var(--gallery-ink); border-color: #fff1d5; }
+.museum-display-case__link:hover strong { text-decoration: underline; text-underline-offset: .12em; }
+.museum-display-case__case {
+    display: grid; place-items: center; min-height: 88px; padding: var(--space-2);
+    background: radial-gradient(ellipse at 50% 88%, var(--era-shadow), #1c151c 68%);
+    box-shadow: inset 0 -3px 0 var(--era-shadow);
+}
+.museum-sprite { display: block; object-fit: contain; image-rendering: pixelated; max-width: 100%; }
+.museum-sprite--authored { image-rendering: auto; }
+.museum-display-case__label {
+    display: flex; min-width: 0; flex-direction: column; gap: 4px; padding: var(--space-3);
+    background: linear-gradient(180deg, #ffe2b3, var(--gallery-paper));
+}
+.museum-display-case__label strong { font-size: 1rem; line-height: 1.25; }
+.museum-display-case__label > span:not(.museum-display-case__status) { display: block; }
+.museum-display-case__meta, .museum-display-case__status { font-size: .78rem; line-height: 1.35; }
+.museum-display-case__summary { flex: 1; font-size: .87rem; line-height: 1.4; }
+.museum-display-case__status { display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: space-between; border-top: 1px solid #96754f; padding-top: 6px; }
+.museum-display-case__status span:last-child { font-weight: 700; }
+
+.museum-tour-layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(240px, 1fr); align-items: start; gap: var(--space-4); max-width: 1120px; margin: auto; }
+.museum-tour-list, .museum-tour-aside { display: grid; min-width: 0; gap: var(--space-4); }
+.museum-tour, .museum-tour-note, .museum-tour-guide { padding: clamp(16px, 2.5vw, 32px); }
+.museum-tour h2, .museum-tour-aside h2, .museum-collection h2 { margin: 0 0 var(--space-2); }
+.museum-tour h2 { font-size: clamp(.95rem, 1.65vw, 1.45rem); }
+.museum-tour p, .museum-tour-aside p { max-width: 60ch; margin: 0; }
+.museum-itinerary { list-style: none; padding: 0; margin: var(--space-5) 0; display: grid; gap: var(--space-2); }
+.museum-itinerary li {
+    position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: var(--space-3); align-items: center;
+    min-width: 0; min-height: 64px; padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--gallery-gold); border-left: 3px solid var(--color-focus); background: #2a2228;
+}
+.museum-itinerary__number { padding: 6px; min-width: 28px; text-align: center; color: var(--gallery-ink); background: var(--color-amber); font: .7rem var(--font-pixel); }
+.museum-itinerary a { color: var(--color-amber); font-weight: 700; }
+.museum-itinerary a:hover { color: var(--color-text); }
+.museum-itinerary a span { color: var(--color-text); font-weight: 400; }
+.museum-tour__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.museum-tour__actions .btn { border-color: var(--color-focus); background: #13282d; }
+.museum-tour__actions .btn:hover { background: var(--color-focus); }
+.museum-tour__actions > span { color: var(--color-muted); }
+.museum-tour-guide { display: flex; align-items: center; gap: var(--space-3); }
+.museum-tour-guide h2 { color: var(--color-focus); }
+.museum-tour-guide__portrait { width: clamp(36px, 6vw, 78px); height: auto; flex: none; image-rendering: pixelated; filter: drop-shadow(0 0 9px #3fc9d6); }
+.museum-tour-note ul { padding-left: 1.3em; margin: 0; }
+.museum-tour-note li { padding-block: var(--space-2); }
+.museum-tour-note li::marker { color: var(--gallery-gold); }
+.museum-tour-note li + li { border-top: 1px solid var(--color-wood); }
+
+.museum-collection-overview {
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(70px, 11vw, 140px) minmax(0, 1fr); align-items: center; gap: var(--space-4);
+    max-width: 1060px; margin: 0 auto clamp(22px, 4vw, 46px);
+}
+.museum-progress { display: grid; gap: var(--space-2); padding: var(--space-4); text-align: center; }
+.museum-progress span { font-weight: 700; }
+.museum-progress strong { color: var(--color-focus); font: clamp(.8rem, 1.5vw, 1.1rem)/1.5 var(--font-pixel); }
+.museum-progress progress { appearance: none; width: 100%; height: 12px; background: #101921; border: 1px solid #67c7c3; }
+.museum-progress progress::-webkit-progress-bar { background: #101921; }
+.museum-progress progress::-webkit-progress-value { background: var(--color-focus); }
+.museum-progress progress::-moz-progress-bar { background: var(--color-focus); }
+.museum-reliquary {
+    display: grid; place-items: center; min-height: 126px; border: 3px solid var(--color-focus);
+    border-radius: 48% 48% 0 0 / 38% 38% 0 0; border-bottom: 10px solid var(--gallery-gold);
+    background: radial-gradient(circle, #174957, #0d2433 58%, #131423);
+    box-shadow: inset 0 -4px 15px #4acacb, 0 0 18px #236773;
+}
+.museum-reliquary span {
+    width: 34px; height: 34px; transform: rotate(45deg); border: 5px double #ffdb88;
+    background: #a46635; box-shadow: 0 0 10px #d68c39;
+}
+.museum-collection { padding: clamp(16px, 3vw, 32px); margin-bottom: var(--space-5); }
+.museum-collection h2 { border-bottom: 1px solid #9b6543; padding-bottom: var(--space-3); }
+.museum-restored { display: grid; gap: var(--space-2); padding: 0; margin: var(--space-3) 0 0; list-style: none; }
+.museum-restored li {
+    display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+    min-width: 0; padding: var(--space-2) var(--space-3); border: 1px solid #ab784d; background: #251a25;
+}
+.museum-restored li a { line-height: 1.35; font-weight: 700; }
+.museum-restored li span { display: block; color: var(--color-muted); font-size: .87rem; }
+.museum-restored li .museum-restored__badge { color: var(--color-success); padding: 4px 8px; border: 1px solid #527c58; }
+.museum-card-grid { grid-template-columns: repeat(auto-fill, minmax(min(142px, 100%), 1fr)); margin: var(--space-4) 0 0; }
+.museum-roulette-card { border: 0; padding: var(--space-3); background: none; gap: var(--space-1); text-align: center; --frame-fill: #211924; }
+.museum-roulette-card.card--rare { --frame-edge: #78f2eb; }
+.museum-roulette-card.card--legendaire { --frame-edge: #efa7e5; }
+.museum-roulette-card a { display: grid; justify-items: center; width: 100%; gap: var(--space-2); line-height: 1.25; }
+.museum-roulette-card img { width: 72px; height: 72px; }
+.museum-roulette-card__art { display: grid; place-items: center; width: 100%; min-height: 82px; background: radial-gradient(ellipse, #3b2d43, #17121e 72%); }
+.museum-roulette-card > span { color: var(--color-muted); font-size: .82rem; }
+.museum-empty { padding: var(--space-4); text-align: center; }
+.museum-empty p { margin: 0 0 var(--space-3); }
+
+@media (max-width: 850px) {
+    .museum-shelf__body { grid-template-columns: minmax(0, 1fr); }
+    .museum-door { display: none; }
+    .museum-tour-layout { grid-template-columns: minmax(0, 1fr); }
+    .museum-tour-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 610px) {
+    .museum-display-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .museum-tour-aside, .museum-collection-overview { grid-template-columns: minmax(0, 1fr); }
+    .museum-reliquary { display: none; }
+    .museum-filters .field { padding: var(--space-3); }
+    .museum-itinerary li { gap: var(--space-2); }
+    .museum-itinerary li img { width: 34px; height: 34px; }
+}
+@media (max-width: 400px) {
+    .museum-filters, .museum-display-cases { grid-template-columns: minmax(0, 1fr); }
+    .museum-restored li { grid-template-columns: 44px minmax(0, 1fr); }
+    .museum-restored__badge { grid-column: 2; justify-self: start; }
+}
+
+:root[data-text-size='large'] .museum-page h1,
+:root[data-text-size='large'] .museum-page h2 { font-size: 1rem; }
+:root[data-text-size='large'] .museum-tour-layout,
+:root[data-text-size='large'] .museum-display-cases,
+:root[data-text-size='large'] .museum-tour-aside,
+:root[data-text-size='large'] .museum-filters,
+:root[data-text-size='large'] .museum-shelf__body,
+:root[data-text-size='large'] .museum-collection-overview { grid-template-columns: minmax(0, 1fr); }
+:root[data-text-size='large'] .museum-door, :root[data-text-size='large'] .museum-reliquary { display: none; }
+
+:root[data-contrast='high'] .museum-page { background: #000; --gallery-dark: #000; --gallery-ink: #fff; --gallery-gold: #fff; }
+:root[data-contrast='high'] .museum-frame::after, :root[data-contrast='high'] .museum-shelf,
+:root[data-contrast='high'] .museum-display-case__label, :root[data-contrast='high'] .museum-itinerary li,
+:root[data-contrast='high'] .museum-restored li { background: #000; }
