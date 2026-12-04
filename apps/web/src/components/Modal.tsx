@@ -5,12 +5,13 @@ interface Props {
     onClose: () => void;
     children: ReactNode;
     closeLabel?: string;
+    closeIcon?: ReactNode;
     className?: string;
     headingLevel?: 'h1' | 'h2';
 }
 
 /** Native modal dialog: named, focus placed inside, Escape closes, focus returns to the opener. */
-export function Modal ({ title, onClose, children, closeLabel = 'Fermer', className = '', headingLevel = 'h2' }: Props)
+export function Modal ({ title, onClose, children, closeLabel = 'Fermer', closeIcon, className = '', headingLevel = 'h2' }: Props)
 {
     const ref = useRef<HTMLDialogElement>(null);
     const id = useId();
@@ -47,7 +48,7 @@ export function Modal ({ title, onClose, children, closeLabel = 'Fermer', classN
             <div className="modal__inner">
                 <div className="modal__head">
                     <Heading id={id} tabIndex={-1} data-autofocus>{title}</Heading>
-                    <button type="button" className="btn btn--small" onClick={onClose}>{closeLabel}</button>
+                    <button type="button" className="btn btn--small" onClick={onClose}>{closeIcon}{closeLabel}</button>
                 </div>
                 {children}
             </div>

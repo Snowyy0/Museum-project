@@ -132,6 +132,7 @@ for (const width of [320, 480])
         await tabTo(page, settings);
         await page.keyboard.press('Enter');
         const pause = page.getByRole('dialog');
+        await expect(pause.getByRole('heading', { name: 'Commandes clavier' })).toBeVisible();
         const effects = pause.getByRole('switch', { name: /Réduire les effets/ });
         await tabTo(page, effects);
         await page.keyboard.press('Space');
@@ -145,6 +146,7 @@ for (const width of [320, 480])
         await page.keyboard.press('End');
         await page.keyboard.press('Enter');
         await expect(scale).toHaveValue('2');
+        expect(await pause.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
         await page.keyboard.press('Escape');
         await expect(settings).toBeFocused();
         await expect(page.locator('html')).toHaveCSS('font-size', '32px');

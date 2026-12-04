@@ -294,11 +294,8 @@ a:not(.btn):not(.site-nav a):not(.brand):not(.skip-link):not(:where(.museum-disp
 .skip-link { align-content: center; }
 .gallery-controls { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
 .gallery-controls { margin-block: var(--space-3); }
-.flush, .settings-heading { margin: 0; }
-.settings-heading, .section-label { font-size: .75rem; }
-.settings-list { grid-template-columns: 1fr; }
-.settings-toggle { text-align: start; gap: var(--space-2); }
-.settings-list .settings-toggle { justify-content: space-between; }
+.flush { margin: 0; }
+.section-label { font-size: .75rem; }
 .small-copy, .plaque__credits { font-size: .9rem; }
 .plaque__credits { color: var(--color-muted); }
 .plaque__tags { padding: 0; list-style: none; }
