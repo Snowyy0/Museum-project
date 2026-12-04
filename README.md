@@ -4,6 +4,8 @@ Musée jouable des réussites imaginées de 2006 à 2046. Les plaques et les com
 
 ## Défi CESI — Mascotte
 
+[Ouvrir la démonstration du jury](https://musea-2046-cesi.pages.dev/).
+
 MUSEA est le guide holographique original du musée. Elle parle en français et propose des actions liées à la visite.
 
 1. Ouvre le hall. MUSEA explique comment restaurer une plaque et propose de commencer la visite.
@@ -15,6 +17,6 @@ Le guide fonctionne au clavier, sans son et avec les animations réduites. Le st
 
 ### Conservateur facultatif
 
-Configure `OPENROUTER_API_KEY` comme secret serveur Vercel. La fonction `/api/curator` utilise `openrouter/free` pour choisir un identifiant d’exposition parmi les candidats autorisés. Le navigateur reçoit une phrase construite à partir du catalogue. Si le modèle est indisponible ou si la clé manque, le conservateur affiche une suggestion locale.
+Configure `OPENROUTER_API_KEY` comme secret serveur sur Cloudflare Pages ou Vercel. La fonction `/api/curator` utilise `openrouter/free` pour choisir un identifiant d’exposition parmi les candidats autorisés. Le navigateur reçoit une phrase construite à partir du catalogue. Si le modèle est indisponible ou si la clé manque, le conservateur affiche une suggestion locale.
 
-Pour lancer l’application en local, utilise `npm ci` puis `npm run dev`. Pour vérifier le build, utilise `npm run build`. La configuration Vercel est à la racine du dépôt.
+Pour lancer l’application en local, utilise `npm ci` puis `npm run dev`. Pour vérifier le build, utilise `npm run build`. Le projet peut être publié sur Cloudflare Pages avec le dossier `apps/web/dist` et le répertoire `functions` à la racine. La configuration Vercel est également disponible à la racine.
