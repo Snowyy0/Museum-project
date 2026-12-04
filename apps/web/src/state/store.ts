@@ -10,15 +10,6 @@ export interface Card {
     operationId: string;
 }
 
-export interface SpinResult {
-    operationId: string;
-    segment: number;
-    exhibitId: string;
-    rarity: Rarity;
-    duplicate: boolean;
-    balance: number;
-}
-
 export type GuideFrequency = 'discreet' | 'balanced' | 'chatty';
 
 export interface Settings {
@@ -56,7 +47,6 @@ export interface State {
     restored: readonly string[];
     balance: number;
     cards: readonly Card[];
-    spins: Readonly<Record<string, SpinResult>>;
     settings: Settings;
     guide: { message: GuideMessage | null; seen: readonly string[] };
     tour: TourState | null;
@@ -69,7 +59,7 @@ export interface State {
     yearFilter: number | null;
     announcement: { text: string; seq: number };
     visitedWings: readonly string[];
-    /** Wing the curator recommended: its wheel segments count double. */
+    /** Wing the curator recommended: its memories get twice the roulette numbers (src/casino). */
     boostWing: string | null;
 }
 
@@ -95,7 +85,6 @@ let state: State = {
     restored: [],
     balance: 0,
     cards: [],
-    spins: {},
     settings: { reducedEffects: prefersReduced, reducedFlashes: prefersReduced, shakeStrength: 0, highContrast: prefersContrast, textScale: 1, sound: false, ...readGuideSettings() },
     guide: { message: null, seen: [] },
     tour: null,

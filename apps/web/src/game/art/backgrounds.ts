@@ -254,33 +254,3 @@ export function makeRoomBackground (scene: Scene, wing: Wing): void
         line(ctx, corner(0, GRID).x, corner(0, GRID).y, corner(GRID, GRID).x, corner(GRID, GRID).y, '#3a2a24');
     });
 }
-
-export function makeRouletteBackground (scene: Scene): void
-{
-    makeTexture(scene, 'roulette-bg', 640, 360, (ctx) => {
-        vgradient(ctx, 0, 0, 640, 270, '#1a0d24', '#2c1838', 12);
-        for (let x = 0; x < 640; x += 16) for (let y = 0; y < 270; y += 16) if ((x + y) % 32 === 0) { px(ctx, x + 8, y + 8, '#4a2a60'); px(ctx, x + 7, y + 9, '#3a1f4a'); }
-        // Curtains.
-        for (const side of [0, 1])
-        {
-            for (let i = 0; i < 6; i++)
-            {
-                const x = side ? 640 - 14 - i * 12 : i * 12;
-                rect(ctx, x, 0, 12, 270 - i * 6, i % 2 ? '#5a1520' : '#7a1f2b');
-                rect(ctx, x + 2, 0, 2, 270 - i * 6, '#a8424f');
-            }
-        }
-        rect(ctx, 0, 0, 640, 14, '#a87850'); rect(ctx, 0, 14, 640, 4, '#59362e');
-        // Floor with gold diamonds.
-        rect(ctx, 0, 270, 640, 90, '#140a18');
-        for (let x = -16; x < 660; x += 32) for (let y = 270; y < 360; y += 16) poly(ctx, [{ x: x + 16, y }, { x: x + 32, y: y + 8 }, { x: x + 16, y: y + 16 }, { x, y: y + 8 }], ((x + y) / 16) % 2 ? '#1f1026' : '#26132e');
-        rect(ctx, 0, 268, 640, 3, '#a87850');
-        // Croupier table.
-        ellipse(ctx, 320, 300, 180, 26, '#3b2218'); ellipse(ctx, 320, 296, 176, 24, '#0f5c3c'); ellipse(ctx, 320, 296, 168, 20, '#13704a');
-        line(ctx, 160, 296, 480, 296, '#ffd38a');
-        // Wheel stand.
-        rect(ctx, 304, 262, 32, 20, '#59362e'); rect(ctx, 300, 278, 40, 6, '#a87850');
-        // Side lamps.
-        for (const x of [120, 520]) { rect(ctx, x - 1, 30, 2, 40, '#a87850'); ellipse(ctx, x, 74, 8, 6, '#ffd38a'); ellipse(ctx, x, 73, 5, 3, '#fff1c4'); }
-    });
-}

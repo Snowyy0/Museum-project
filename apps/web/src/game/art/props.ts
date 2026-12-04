@@ -1,6 +1,6 @@
 import type { Scene } from 'phaser';
 import { WINGS } from '@musea/shared';
-import { makeTexture, rect, px, poly, polyline, ellipse, line, shade, toCss, type Pt, type Ctx } from './canvas';
+import { makeTexture, rect, px, poly, polyline, ellipse, line, type Pt, type Ctx } from './canvas';
 
 export const CASE = { W: 80, P: 14, G: 38, H: 92 };
 
@@ -174,63 +174,6 @@ function retroPc (scene: Scene): void
     });
 }
 
-function casino (scene: Scene): void
-{
-    makeTexture(scene, 'token', 12, 8, (c) => {
-        ellipse(c, 6, 4, 5, 3, '#ffd38a'); ellipse(c, 6, 4, 3, 2, '#a87850'); rect(c, 5, 3, 2, 1, '#fff1c4');
-    });
-    makeTexture(scene, 'bulb', 4, 4, (c) => { rect(c, 1, 0, 2, 4, '#fff'); rect(c, 0, 1, 4, 2, '#fff'); });
-    makeTexture(scene, 'pointer', 16, 18, (c) => {
-        for (let y = 0; y < 14; y++) { const w = Math.round(8 - y * 0.55); rect(c, 8 - w, y, w * 2, 1, y < 2 ? '#fff1d5' : '#ffd38a'); }
-        rect(c, 6, 1, 2, 6, '#fff'); ellipse(c, 8, 4, 3, 3, '#b48cff'); px(c, 7, 3, '#fff');
-    });
-    makeTexture(scene, 'card-back', 44, 60, (c) => {
-        rect(c, 0, 0, 44, 60, '#fff1d5'); rect(c, 2, 2, 40, 56, '#3a1f4a'); rect(c, 4, 4, 36, 52, '#4a2a60');
-        for (let y = 6; y < 54; y += 6) for (let x = 6 + ((y / 6) % 2) * 3; x < 38; x += 6) px(c, x, y, '#7a52a0');
-        rect(c, 16, 18, 12, 2, '#ffd38a'); rect(c, 18, 20, 8, 2, '#ffd38a'); rect(c, 20, 22, 4, 6, '#ffd38a');
-        rect(c, 18, 28, 8, 2, '#ffd38a'); rect(c, 16, 30, 12, 2, '#ffd38a'); rect(c, 15, 16, 14, 1, '#a87850'); rect(c, 15, 33, 14, 1, '#a87850');
-    });
-}
-
-/** The Roulette du Temps wheel: each wing twice, labelled with its first year. Needs the pixel font loaded. */
-function wheel (scene: Scene): void
-{
-    const S = 232;
-    const R = 112;
-    makeTexture(scene, 'wheel', S, S, (ctx) => {
-        const cx = S / 2;
-        const cy = S / 2;
-        ellipse(ctx, cx, cy, R + 4, R + 4, '#a87850');
-        ellipse(ctx, cx, cy, R + 2, R + 2, '#3a1f12');
-        for (let i = 0; i < 8; i++)
-        {
-            const wing = WINGS[i % 4];
-            const a0 = ((i * 45 - 22.5 - 90) * Math.PI) / 180;
-            const a1 = ((i * 45 + 22.5 - 90) * Math.PI) / 180;
-            ctx.beginPath();
-            ctx.moveTo(cx, cy);
-            ctx.arc(cx, cy, R, a0, a1);
-            ctx.closePath();
-            ctx.fillStyle = i < 4 ? toCss(wing.accent) : shade(toCss(wing.accent), -0.35);
-            ctx.fill();
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate((i * 45 * Math.PI) / 180);
-            ctx.fillStyle = '#121016';
-            ctx.font = '8px "Press Start 2P"';
-            ctx.textAlign = 'center';
-            ctx.fillText(String(wing.from), 0, -R + 22);
-            ctx.fillText(String(wing.to), 0, -R + 34);
-            ctx.restore();
-            line(ctx, cx, cy, cx + Math.cos(a0) * R, cy + Math.sin(a0) * R, '#ffd38a');
-        }
-        ellipse(ctx, cx, cy, 22, 22, '#a87850');
-        ellipse(ctx, cx, cy, 18, 18, '#3a1f4a');
-        rect(ctx, cx - 6, cy - 9, 12, 2, '#ffd38a'); rect(ctx, cx - 4, cy - 7, 8, 2, '#ffd38a'); rect(ctx, cx - 2, cy - 5, 4, 6, '#ffd38a');
-        rect(ctx, cx - 4, cy + 1, 8, 2, '#ffd38a'); rect(ctx, cx - 6, cy + 3, 12, 2, '#ffd38a');
-    });
-}
-
 /** Wing door emblems, used on lobby doors and wall signs. */
 function emblems (scene: Scene): void
 {
@@ -243,4 +186,4 @@ function emblems (scene: Scene): void
     draw.forEach((d, i) => makeTexture(scene, `emblem-${WINGS[i].id}`, 16, 16, d));
 }
 
-export const PROP_STEPS: Array<(scene: Scene) => void> = [glow, particles, keycap, lamps, plants, cases, isoBench, terminal, retroPc, casino, wheel, emblems];
+export const PROP_STEPS: Array<(scene: Scene) => void> = [glow, particles, keycap, lamps, plants, cases, isoBench, terminal, retroPc, emblems];

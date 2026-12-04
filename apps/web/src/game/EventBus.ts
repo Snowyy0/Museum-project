@@ -1,5 +1,3 @@
-import type { SpinResult } from '../state/store';
-
 export type GameCommand = 'menu' | 'list' | 'guide-toggle' | 'sound-toggle' | 'hall' | 'help';
 
 type MuseumEvents = {
@@ -9,8 +7,6 @@ type MuseumEvents = {
     'game:near': [id: string | null];
     'game:command': [command: GameCommand];
     'game:interact': [id: string];
-    'game:spin-done': [operationId: string];
-    'react:spin': [result: SpinResult];
 };
 
 const events = new EventTarget();

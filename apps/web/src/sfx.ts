@@ -1,7 +1,7 @@
 import { store } from './state/store';
 
 // Tiny synthesized sound effects. Sound is opt-in: nothing plays, and no AudioContext is created,
-// until the visitor turns sound on in the settings.
+// until the visitor turns sound on in the settings. The casino module adds its sounds with `tone`.
 
 let ctx: AudioContext | null = null;
 
@@ -18,7 +18,7 @@ function audio (): AudioContext | null
     return ctx;
 }
 
-function tone (freq: number, start: number, dur: number, type: OscillatorType = 'square', gain = 0.05): void
+export function tone (freq: number, start: number, dur: number, type: OscillatorType = 'square', gain = 0.05): void
 {
     const a = audio();
     if (!a) return;

@@ -1,0 +1,57 @@
+/* Casino module: the French layout (tapis), chips and the Croupier's blocks. Uses the museum tokens. */
+.casino { display: grid; gap: var(--space-3); }
+.casino > h1, .casino > p, .casino > .roulette__stats { margin: 0; }
+.casino-heading { font-size: .72rem; margin: 0; }
+.casino-block, .casino-table { display: grid; gap: var(--space-2); }
+.casino-result { display: grid; gap: var(--space-1); }
+.casino-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.casino-list--plain { list-style: none; padding: 0; }
+.casino-bar { height: 10px; }
+.casino-controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+.casino-chips { border: 0; padding: 0; margin: 0; }
+.casino-chips legend { margin-bottom: var(--space-1); }
+.casino-phase strong { color: var(--color-amber); }
+
+/* Green felt, white lines, red and black numbers, the zero in green. 14 columns: 0, twelve rows, « 2 à 1 ». */
+.tapis {
+    display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(40px, auto));
+    gap: 2px; background: #f4ecd8; padding: 2px; border: 3px solid var(--color-bronze); max-width: 720px;
+}
+.tapis button {
+    min-height: 40px; min-width: 0; border: 0; border-radius: 0; font: 700 .95rem var(--font-body); cursor: pointer;
+    position: relative; padding: 2px; display: grid; place-items: center;
+}
+.tapis button:disabled { cursor: not-allowed; opacity: .85; }
+.tapis button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; z-index: 2; }
+.tapis__n--rouge { background: #a8202f; color: #fff; }
+.tapis__n--noir { background: #17171c; color: #fff; }
+.tapis__n--vert { background: #13704a; color: #fff; }
+.tapis__o { background: #13704a; color: #fff1d5; }
+.tapis__o--rouge { color: #ffc2c8; }
+.tapis__o--noir { color: #fff; }
+.tapis button:hover:not(:disabled) { filter: brightness(1.25); }
+.tapis .is-covered { box-shadow: inset 0 0 0 2px var(--color-amber); }
+.tapis .is-last { outline: 3px solid var(--color-amber); outline-offset: -3px; }
+.tapis__chip {
+    position: absolute; right: 2px; top: 2px; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 50%;
+    background: var(--color-amber); color: #121016; font-size: .7rem; line-height: 16px; border: 2px dashed #a8202f;
+}
+.tapis__chip--prison { background: #d9c7a6; border-style: solid; border-color: #121016; }
+/* The dolly (« le marqueur ») on the last winning number. */
+.tapis__dolly { position: absolute; left: 50%; bottom: 3px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--color-amber); }
+
+.chip { border-radius: 50%; min-width: var(--target); border-style: dashed; }
+.chip--1 { background: #fff1d5; color: #121016; }
+.chip--5 { background: #a8202f; color: #fff; }
+.chip--10 { background: #1f6aa8; color: #fff; }
+.chip[aria-pressed='true'] { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+.bets { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bets li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); align-items: center; border-bottom: 1px solid var(--color-wood); padding-bottom: 4px; }
+
+@media (max-width: 600px) {
+    .tapis button { font-size: .72rem; min-height: 44px; }
+    .tapis__chip { min-width: 16px; height: 16px; line-height: 12px; font-size: .6rem; }
+}
+:root[data-contrast='high'] .tapis { background: #fff; border-color: #fff; }
+:root[data-contrast='high'] .tapis__o, :root[data-contrast='high'] .tapis__n--vert { background: #004d2b; }

@@ -6,10 +6,10 @@ import { galleryCount, galleryOf } from './game/galleryLayout';
 import type { SceneTarget } from './game/main';
 import { EventBus, type GameCommand } from './game/EventBus';
 import { parseRoute, usePathname, navigate } from './router';
-import { useStore, store, announce, updateSettings, silenceGuide, dismissGuide, type GuideAction, type SpinResult } from './state/store';
+import { useStore, store, announce, updateSettings, silenceGuide, dismissGuide, type GuideAction } from './state/store';
 import { lobbyPlaces, wingPlaces, roulettePlaces, type PlaceCommand } from './places';
-import { guideWelcome, guideWingEnter, guideTalk, guideNoToken, guideIdle, t } from './guide';
-import { fetchVisit, spinWheel, newOperationId, VisitError } from './api/visitApi';
+import { guideWelcome, guideWingEnter, guideTalk, guideIdle, t } from './guide';
+import { fetchVisit } from './api/visitApi';
 import { openCafe } from './coffee';
 import { sfx } from './sfx';
 import { Header } from './components/Header';
@@ -21,12 +21,10 @@ import { KeysHelp } from './components/KeysHelp';
 import { Modal } from './components/Modal';
 import { RetroComputerModal } from './components/RetroComputerModal';
 import { CuratorPanel } from './components/Curator';
-import { RoulettePanel } from './components/RoulettePanel';
+import { CasinoPanel, spinRoulette, useCasinoReading } from './casino';
 import { ListPage, ToursPage, CollectionsPage, AboutPage, NotFoundPage, startTour } from './components/Pages';
 
 const PhaserGame = lazy(() => import('./PhaserGame'));
-
-interface SpinState { spinning: boolean; result: SpinResult | null; error: string | null }
 
 export default function App ()
 {
@@ -38,11 +36,8 @@ export default function App ()
     const [helpOpen, setHelpOpen] = useState(false);
     const [coffeeOpen, setCoffeeOpen] = useState(false);
     const [retroPcOpen, setRetroPcOpen] = useState(false);
-    const [spin, setSpin] = useState<SpinState>({ spinning: false, result: null, error: null });
-    const spinningRef = useRef(false);
     const gameAccess = useRef<HTMLDetailsElement>(null);
     const [fullScreen, setFullScreen] = useState(false);
-    const pendingOp = useRef<{ id: string; boostWing: string | null } | null>(null);
     const [paths, setPaths] = useState({ current: pathname, previous: '', plaqueReturn: '/expositions' });
     if (paths.current !== pathname)
     {
@@ -62,6 +57,8 @@ export default function App ()
     const room = exhibit && wingId ? galleryOf(inWing.findIndex((item) => item.id === exhibit.id))
         : gallery && gallery.wingId === wingId ? gallery.index : 0;
     const focusExhibit = exhibit?.id;
+    // Reading plaques teaches Le Croupier what the visitor likes (casino module).
+    useCasinoReading(focusExhibit);
     const routeName = route.name;
     const target = useMemo<SceneTarget | null>(() =>
         routeName === 'lobby' ? { key: 'Lobby', from: fromPath }
@@ -139,54 +136,6 @@ export default function App ()
         else if (titles[route.name]) document.title = `${titles[route.name]} · MUSEA 2046`;
     }, [route.name, wingId, exhibit]);
 
-    const doSpin = useCallback(async (): Promise<void> => {
-        if (spinningRef.current) return;
-        spinningRef.current = true;
-        await fetchVisit();
-        if (store.get().balance < 1 && !pendingOp.current)
-        {
-            sfx.error();
-            setSpin({ spinning: false, result: null, error: null });
-            announce(t('noToken'));
-            guideNoToken();
-            spinningRef.current = false;
-            return;
-        }
-        const operation = pendingOp.current ?? { id: newOperationId(), boostWing: store.get().boostWing };
-        pendingOp.current = operation;
-        setSpin({ spinning: true, result: null, error: null });
-        announce('La roue tourne…');
-        try
-        {
-            const result = await spinWheel(operation.id, operation.boostWing);
-            await new Promise<void>((resolve) => {
-                const timer = window.setTimeout(done, 7000);
-                function done (id?: string): void
-                {
-                    if (id !== undefined && id !== operation.id) return;
-                    window.clearTimeout(timer);
-                    unsubscribe();
-                    resolve();
-                }
-                const unsubscribe = EventBus.on('game:spin-done', done);
-                if (store.get().sceneReady) EventBus.emit('react:spin', result);
-                else done();
-            });
-            pendingOp.current = null;
-            setSpin({ spinning: false, result, error: null });
-            const ex = catalogue.byId.get(result.exhibitId);
-            announce(`Carte ${result.rarity === 'legendaire' ? 'légendaire' : result.rarity} : ${ex ? ex.title + ', ' + ex.year : 'souvenir indisponible'}. Il te reste ${store.get().balance} jeton(s).`);
-        }
-        catch (error)
-        {
-            const insufficient = error instanceof VisitError && error.code === 'INSUFFICIENT_TOKENS';
-            if (insufficient) pendingOp.current = null;
-            sfx.error();
-            setSpin({ spinning: false, result: null, error: insufficient ? 'Il te faut un jeton Mémoire pour lancer la roue.' : 'La roue n’a pas répondu. Réessaie pour reprendre le même tirage.' });
-        }
-        finally { spinningRef.current = false; }
-    }, []);
-
     const runCommand = useCallback((cmd: PlaceCommand | string): void => {
         switch (cmd)
         {
@@ -208,13 +157,13 @@ export default function App ()
                 sel?.focus();
                 break;
             }
-            case 'spin': void doSpin(); break;
+            case 'spin': void spinRoulette(); break;
             case 'gallery-previous':
             case 'gallery-next':
                 if (wingId) store.set({ gallery: { wingId, index: Math.max(0, Math.min(roomCount - 1, room + (cmd === 'gallery-next' ? 1 : -1))) } });
                 break;
         }
-    }, [wingId, room, roomCount, doSpin]);
+    }, [wingId, room, roomCount]);
 
     const activate = useCallback((id: string): void => {
         const place = places.find((p) => p.id === id);
@@ -267,7 +216,7 @@ export default function App ()
     const wing = wingId ? getWing(wingId) : null;
     const description = sceneKind === 'Lobby'
         ? 'Hall du musée : quatre portes, le guide MUSEA, le comptoir Litha et le Salon des Probabilités.'
-        : sceneKind === 'Roulette' ? 'Salon des Probabilités : la Roulette du Temps.'
+        : sceneKind === 'Roulette' ? 'Salon des Probabilités : la Roulette du Temps, une roulette française à un zéro, et Le Croupier.'
         : wing ? `Aile ${wing.from}–${wing.to}, ${wing.title} : ${inWing.length} ${inWing.length === 1 ? 'vitrine' : 'vitrines'}, ${wing.id === '2006-2015' ? 'l’ordinateur rétro' : 'le terminal des années'} et la sortie vers le hall.` : 'Scène du musée';
 
     let page: React.ReactNode = null;
@@ -301,7 +250,7 @@ export default function App ()
                             <summary className="btn btn--small">Commandes du lieu</summary>
                             <div className="below">
                                 {sceneKind === 'Roulette'
-                                    ? <RoulettePanel onSpin={() => void doSpin()} spinning={spin.spinning} result={spin.result} error={spin.error} />
+                                    ? <CasinoPanel />
                                     : <PlacesPanel
                                         key={wingId ?? 'lobby'}
                                         title={wing ? `Aile ${wing.from}–${wing.to} · ${wing.title}` : 'Le hall de MUSEA'}
@@ -323,7 +272,7 @@ export default function App ()
                         </details>
                     </div>}
                     <p className="sr-only" id="keys-summary">{sceneKind === 'Roulette'
-                        ? 'Appuie sur Espace pour lancer la roue.'
+                        ? 'Appuie sur Espace pour lancer la bille, N pour une donne de Vrai ou Bluff.'
                         : 'Utilise les flèches pour marcher et E pour interagir.'} Les commandes du lieu sont également accessibles au-dessus de la scène.</p>
                     <div className="stage-frame">
                         <div className="stage">
