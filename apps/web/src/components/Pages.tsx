@@ -134,6 +134,7 @@ export function AboutPage ()
             <p>{usesMockVisit
                 ? 'Cette version garde ta progression en mémoire jusqu’au rechargement de la page. Elle ne dépose aucun cookie.'
                 : 'Si le service des visites est disponible, un cookie de session permet de retrouver ta progression. Dans la version autonome, la progression est oubliée au rechargement.'} Toutes les ressources sont servies depuis ce site.</p>
+            <p>Ce navigateur mémorise uniquement tes réglages de MUSEA (visibilité, format et fréquence des conseils).</p>
             <h2>Crédits</h2>
             <ul>
                 <li>Illustrations pixel, personnages et MUSEA : créations originales de l’équipe, générées par le code du jeu.</li>

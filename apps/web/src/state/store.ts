@@ -19,6 +19,8 @@ export interface SpinResult {
     balance: number;
 }
 
+export type GuideFrequency = 'discreet' | 'balanced' | 'chatty';
+
 export interface Settings {
     reducedEffects: boolean;
     reducedFlashes: boolean;
@@ -27,6 +29,8 @@ export interface Settings {
     textScale: 1 | 1.25 | 1.5 | 2;
     sound: boolean;
     guideEnabled: boolean;
+    guideCompact: boolean;
+    guideFrequency: GuideFrequency;
 }
 
 export interface GuideAction {
@@ -72,12 +76,27 @@ export interface State {
 const prefersReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const prefersContrast = typeof matchMedia === 'function' && matchMedia('(prefers-contrast: more)').matches;
 
+const GUIDE_STORAGE_KEY = 'musea:guide';
+const DEFAULT_GUIDE = { guideEnabled: true, guideCompact: false, guideFrequency: 'balanced' } as const;
+
+function readGuideSettings (): Pick<Settings, 'guideEnabled' | 'guideCompact' | 'guideFrequency'>
+{
+    try
+    {
+        const value = JSON.parse(localStorage.getItem(GUIDE_STORAGE_KEY) ?? 'null');
+        if (!value || typeof value.guideEnabled !== 'boolean' || typeof value.guideCompact !== 'boolean') return DEFAULT_GUIDE;
+        const { guideEnabled, guideCompact, guideFrequency } = value;
+        return { guideEnabled, guideCompact, guideFrequency: guideFrequency === 'discreet' || guideFrequency === 'chatty' ? guideFrequency : 'balanced' };
+    }
+    catch { return DEFAULT_GUIDE; }
+}
+
 let state: State = {
     restored: [],
     balance: 0,
     cards: [],
     spins: {},
-    settings: { reducedEffects: prefersReduced, reducedFlashes: prefersReduced, shakeStrength: 0, highContrast: prefersContrast, textScale: 1, sound: false, guideEnabled: true },
+    settings: { reducedEffects: prefersReduced, reducedFlashes: prefersReduced, shakeStrength: 0, highContrast: prefersContrast, textScale: 1, sound: false, ...readGuideSettings() },
     guide: { message: null, seen: [] },
     tour: null,
     nearPlace: null,
@@ -117,7 +136,15 @@ export function useStore<T> (select: (state: State) => T): T
 
 export function updateSettings (patch: Partial<Settings>): void
 {
-    store.set((s) => ({ settings: { ...s.settings, ...patch } }));
+    const { settings, guide } = store.get();
+    const next = { ...settings, ...patch };
+    const { guideEnabled, guideCompact, guideFrequency } = next;
+    if (guideEnabled !== settings.guideEnabled || guideCompact !== settings.guideCompact || guideFrequency !== settings.guideFrequency)
+    {
+        try { localStorage.setItem(GUIDE_STORAGE_KEY, JSON.stringify({ guideEnabled, guideCompact, guideFrequency })); }
+        catch { /* The settings still work for this visit. */ }
+    }
+    store.set({ settings: next, guide: guideEnabled ? guide : { ...guide, message: null } });
 }
 
 export function announce (text: string): void
@@ -126,10 +153,10 @@ export function announce (text: string): void
 }
 
 /** Show a guide message unless the visitor silenced the guide. `force` is for explicit requests. */
-export function sayGuide (msg: Omit<GuideMessage, 'seq'>, opts: { once?: boolean; force?: boolean } = {}): void
+export function sayGuide (msg: Omit<GuideMessage, 'seq'>, opts: { once?: boolean; force?: boolean; unsolicited?: boolean } = {}): void
 {
     const s = store.get();
-    if (!s.settings.guideEnabled && !opts.force) return;
+    if (!opts.force && (!s.settings.guideEnabled || (opts.unsolicited && s.settings.guideFrequency === 'discreet'))) return;
     if (opts.once && s.guide.seen.includes(msg.id)) return;
     store.set({
         guide: {
@@ -146,5 +173,5 @@ export function dismissGuide (): void
 
 export function silenceGuide (): void
 {
-    store.set((s) => ({ guide: { ...s.guide, message: null }, settings: { ...s.settings, guideEnabled: false } }));
+    updateSettings({ guideEnabled: false });
 }

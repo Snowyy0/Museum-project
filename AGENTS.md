@@ -47,3 +47,7 @@ Cut in this order if time slips: optional « Vrai ou Bluff ? », card collection
 ## Handoff
 
 Report the files changed, the check actually run and the affected role. A challenge is ready for submission when another teammate has tested it at the live URL, storage and network behavior match the notice, and R1 has confirmed the required jury material. R1 still needs the official AI rules, registration cutoff, mascot judging details and exact upload destinations. R2 and R5 need verified hosting and provider details before publication.
+
+## MUSEA agent behavior
+
+Visitor-facing assistants speak concise French and stay within MUSEA 2046, its visitor controls, its catalogue and its fictional rewards. Label imagined events as fiction. Never invent an exhibit, historical fact, source or external link. MUSEA’s guide uses scripted context. The optional model curator selects one allowed exhibit ID and the server writes the visitor-facing answer from catalogue data. Keep credentials server-side. Send only approved public catalogue data and allowlisted interest tags to the model.

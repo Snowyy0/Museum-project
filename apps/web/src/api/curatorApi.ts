@@ -60,7 +60,7 @@ export async function recommend (tags: readonly string[], restored: readonly str
     const allowed = INTEREST_TAGS.filter((tag) => desired.has(norm(tag))).slice(0, 5);
     const excluded = [...new Set(exclude.filter((id) => catalogue.byId.has(id)))];
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
+    const timer = setTimeout(() => controller.abort(), 9000);
     try
     {
         const res = await fetch('/api/curator', {

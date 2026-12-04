@@ -8,7 +8,7 @@ import { EventBus, type GameCommand } from './game/EventBus';
 import { parseRoute, usePathname, navigate } from './router';
 import { useStore, store, announce, updateSettings, silenceGuide, dismissGuide, type GuideAction, type SpinResult } from './state/store';
 import { lobbyPlaces, wingPlaces, roulettePlaces, type PlaceCommand } from './places';
-import { guideWelcome, guideWingEnter, guideTalk, guideNoToken, t } from './guide';
+import { guideWelcome, guideWingEnter, guideTalk, guideNoToken, guideIdle, t } from './guide';
 import { fetchVisit, spinWheel, newOperationId, VisitError } from './api/visitApi';
 import { sfx } from './sfx';
 import { Header } from './components/Header';
@@ -71,6 +71,26 @@ export default function App ()
         : sceneKind === 'Roulette' ? roulettePlaces() : [], [sceneKind, wingId]);
 
     useEffect(() => { void fetchVisit(); }, []);
+
+    useEffect(() => {
+        if ((routeName !== 'lobby' && routeName !== 'wing' && routeName !== 'list') || settingsOpen || helpOpen || coffeeOpen
+            || !settings.guideEnabled || settings.guideFrequency === 'discreet') return;
+        const delay = settings.guideFrequency === 'chatty' ? 15000 : 30000;
+        let timer: number;
+        const reset = (): void => {
+            window.clearTimeout(timer);
+            if (!document.hidden) timer = window.setTimeout(() => guideIdle(wingId), delay);
+        };
+        const events = ['pointermove', 'pointerdown', 'keydown', 'wheel'] as const;
+        for (const event of events) window.addEventListener(event, reset, { passive: true });
+        document.addEventListener('visibilitychange', reset);
+        reset();
+        return () => {
+            window.clearTimeout(timer);
+            for (const event of events) window.removeEventListener(event, reset);
+            document.removeEventListener('visibilitychange', reset);
+        };
+    }, [routeName, wingId, settingsOpen, helpOpen, coffeeOpen, settings.guideEnabled, settings.guideFrequency]);
 
     // Settings → document attributes.
     useEffect(() => {
@@ -290,9 +310,14 @@ export default function App ()
                     </div>
                 </div>
                 {page}
+                {!target && !exhibit && <GuidePanel onAction={onGuideAction} />}
                 {route.name === 'exhibit' && exhibit && <PlaquePanel key={exhibit.id} exhibit={exhibit} onClose={closePlaque} />}
             </main>
-            {settingsOpen && <SettingsDialog scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} onClose={() => setSettingsOpen(false)} onHall={() => { setSettingsOpen(false); navigate('/'); }} />}
+            {settingsOpen && <SettingsDialog scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} onClose={() => setSettingsOpen(false)} onRecallGuide={() => {
+                setSettingsOpen(false);
+                updateSettings({ guideEnabled: true, guideCompact: false });
+                guideTalk(wingId);
+            }} onHall={() => { setSettingsOpen(false); navigate('/'); }} />}
             {helpOpen && <Modal title="Commandes clavier" onClose={() => setHelpOpen(false)}><KeysHelp scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} /></Modal>}
             {coffeeOpen && <Modal title="Pause café avec le conservateur" onClose={() => setCoffeeOpen(false)}>
                 <p className="flush">Choisis ce qui t’intéresse : le conservateur te propose un souvenir à restaurer et t’explique pourquoi.</p>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { catalogue } from '@musea/shared/content';
-import { useStore, dismissGuide, silenceGuide, announce, store, type GuideAction } from '../state/store';
+import { useStore, dismissGuide, silenceGuide, announce, updateSettings, store, type GuideAction } from '../state/store';
 import { navigate } from '../router';
 import { exhibitPath } from '@musea/shared';
 import { t } from '../guide';
@@ -9,23 +9,34 @@ export function GuidePanel ({ onAction }: { onAction: (a: GuideAction) => void }
 {
     const msg = useStore((s) => s.guide.message);
     const enabled = useStore((s) => s.settings.guideEnabled);
+    const compact = useStore((s) => s.settings.guideCompact);
     const speaker = useRef<HTMLHeadingElement>(null);
+    const reveal = useRef<HTMLButtonElement>(null);
     const opener = useRef<HTMLElement | null>(null);
     useEffect(() => {
         if (msg?.id !== 'talk') { opener.current = null; return; }
         const active = document.activeElement;
         if (active instanceof HTMLElement && active !== speaker.current) opener.current = active;
-        speaker.current?.focus();
+        (speaker.current ?? reveal.current)?.focus();
     }, [msg]);
 
     if (!msg) return null;
-    const action = msg.action;
     const close = (mute: boolean): void => {
         if (mute) { silenceGuide(); announce(t('silenced')); }
         else dismissGuide();
         if (opener.current?.isConnected) opener.current.focus();
         else document.getElementById('lieu')?.focus({ preventScroll: true });
     };
+    if (compact) return (
+        <aside className="guide dialogue guide--compact" aria-label="MUSEA, guide holographique">
+            <button type="button" className="btn btn--small" ref={reveal} onClick={() => {
+                updateSettings({ guideCompact: false });
+                requestAnimationFrame(() => speaker.current?.focus());
+            }}>Voir le conseil de MUSEA</button>
+            {enabled && <button type="button" className="btn btn--small btn--quiet" onClick={() => close(true)}>Masquer le guide</button>}
+        </aside>
+    );
+    const action = msg.action;
 
     return (
         <aside className="guide dialogue" aria-label="MUSEA, guide holographique">
@@ -36,6 +47,10 @@ export function GuidePanel ({ onAction }: { onAction: (a: GuideAction) => void }
                     ? <a className="btn btn--small btn--primary" href={action.href} onClick={() => dismissGuide()}>{action.label}</a>
                     : <button type="button" className="btn btn--small btn--primary" onClick={() => { dismissGuide(); onAction(action); }}>{action.label}</button>)}
                 <button type="button" className="btn btn--small btn--quiet" onClick={() => close(false)}>Fermer ce conseil</button>
+                <button type="button" className="btn btn--small btn--quiet" onClick={() => {
+                    updateSettings({ guideCompact: true });
+                    requestAnimationFrame(() => reveal.current?.focus());
+                }}>Réduire</button>
                 {enabled && <button type="button" className="btn btn--small btn--quiet" onClick={() => close(true)}>Masquer le guide</button>}
             </div>
         </aside>

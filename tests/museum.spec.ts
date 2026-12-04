@@ -58,6 +58,7 @@ test('V1 explores the lobby and 2032 by canvas and HTML, then restores focus', a
     const dialog = page.getByRole('dialog', { name: 'Le banc des graines' });
     await expect(dialog.getByText('Souvenir imaginé', { exact: true })).toBeVisible();
     await expect(dialog.getByText('2032', { exact: true })).toBeVisible();
+    await expect(plaque).toContainText('Tu es juste devant.');
     await page.keyboard.press('Escape');
     await expect(plaque).toBeFocused();
     await expect(terminal).toHaveValue('2032');
@@ -295,4 +296,38 @@ test('Roulette explains how to earn a token and keeps odds and curator one step 
     await expect(page.getByText('✓ Souvenir restauré. Un jeton Mémoire gagné.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Fermer la plaque' }).click();
     await expect(page.getByRole('button', { name: 'Lancer la roue (1 jeton)' })).toBeVisible();
+});
+
+test('CESI guide detects idle time, remembers visibility and frequency, and can be recalled', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install();
+    await page.goto('/expositions');
+    const guide = page.getByRole('complementary', { name: 'MUSEA, guide holographique' });
+    await page.clock.fastForward(29000);
+    await expect(guide).toHaveCount(0);
+    await page.clock.fastForward(1000);
+    await expect(guide.getByRole('link', { name: 'Ouvrir une plaque' })).toBeVisible();
+    await guide.getByRole('button', { name: 'Réduire', exact: true }).click();
+    await expect(guide.getByRole('button', { name: 'Voir le conseil de MUSEA' })).toBeVisible();
+    await guide.getByRole('button', { name: 'Masquer le guide' }).click();
+    await expect(guide).toHaveCount(0);
+
+    const settings = page.getByRole('button', { name: 'Réglages et pause' });
+    await settings.focus();
+    await page.keyboard.press('Enter');
+    const frequency = page.getByLabel('Fréquence des conseils de MUSEA');
+    await frequency.selectOption('chatty');
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await page.clock.fastForward(32000);
+    await expect(guide).toHaveCount(0);
+    await settings.focus();
+    await page.keyboard.press('Enter');
+    await expect(frequency).toHaveValue('chatty');
+    await expect(page.getByRole('switch', { name: /Guide MUSEA/ })).toHaveAttribute('aria-checked', 'false');
+    await page.getByRole('button', { name: 'Rappeler MUSEA' }).click();
+    await expect(guide.getByRole('link', { name: /Lire.*banc des graines/i })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('musea:guide') ?? '{}'))).toEqual({
+        guideCompact: false, guideEnabled: true, guideFrequency: 'chatty'
+    });
 });

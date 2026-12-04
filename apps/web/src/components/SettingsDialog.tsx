@@ -16,7 +16,7 @@ function Toggle ({ label, checked, onChange, hint }: { label: string; checked: b
 }
 
 /** Pause menu: resume, go back to the hall, accessibility and sound settings, keyboard commands. */
-export function SettingsDialog ({ onClose, onHall, scene }: { onClose: () => void; onHall: () => void; scene: 'explore' | 'roulette' })
+export function SettingsDialog ({ onClose, onHall, onRecallGuide, scene }: { onClose: () => void; onHall: () => void; onRecallGuide: () => void; scene: 'explore' | 'roulette' })
 {
     const settings = useStore((s) => s.settings);
     const set = (patch: Partial<Settings>): void => updateSettings(patch);
@@ -39,6 +39,15 @@ export function SettingsDialog ({ onClose, onHall, scene }: { onClose: () => voi
                     announce(v ? t('unsilenced') : t('silenced'));
                 }} />
             </ul>
+            <div className="field">
+                <label htmlFor="guide-frequency">Fréquence des conseils de MUSEA</label>
+                <select id="guide-frequency" value={settings.guideFrequency} onChange={(e) => set({ guideFrequency: e.target.value as Settings['guideFrequency'] })}>
+                    <option value="discreet">Discrète · quand tu agis</option>
+                    <option value="balanced">Équilibrée · après 30 s d’inactivité</option>
+                    <option value="chatty">Bavarde · après 15 s d’inactivité</option>
+                </select>
+                <button type="button" className="btn btn--small" onClick={onRecallGuide}>Rappeler MUSEA</button>
+            </div>
             <div className="field">
                 <label htmlFor="shake-strength">Secousses de la scène · {settings.shakeStrength} %</label>
                 <input id="shake-strength" type="range" min={0} max={100} step={5} value={settings.shakeStrength}

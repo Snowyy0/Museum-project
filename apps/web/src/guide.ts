@@ -23,7 +23,7 @@ function firstUnrestored (wingId: WingId): string | undefined
 
 export function guideWelcome (): void
 {
-    sayGuide({ id: 'welcome', text: t('welcome'), action: { label: t('welcomeAction'), command: 'start-tour' } }, { once: true });
+    sayGuide({ id: 'welcome', text: t('welcome'), action: { label: t('welcomeAction'), command: 'start-tour' } }, { once: true, unsolicited: true });
 }
 
 export function guideWingEnter (wingId: WingId): void
@@ -34,7 +34,7 @@ export function guideWingEnter (wingId: WingId): void
         id: `wing-${wingId}`,
         text: ex ? t('wingEnter') : 'Cette aile n’a pas encore de souvenir à visiter.',
         action: ex ? { label: t('wingEnterAction', { exhibit: ex.title }), href: exhibitPath(ex.id) } : undefined
-    }, { once: true });
+    }, { once: true, unsolicited: true });
 }
 
 export function guideEmptyYear (year: number): void
@@ -68,6 +68,17 @@ export function nextUnrestored (restored: readonly string[])
     const seed = catalogue.byId.get('banc-des-graines');
     if (seed && !restored.includes(seed.id)) return seed;
     return catalogue.exhibits.find((exhibit) => !restored.includes(exhibit.id));
+}
+
+export function guideIdle (wingId: WingId | null): void
+{
+    const restored = store.get().restored;
+    const id = wingId ? firstUnrestored(wingId) : nextUnrestored(restored)?.id;
+    if (id) sayGuide({
+        id: 'idle',
+        text: 'Besoin d’un point de départ ? Je peux t’ouvrir une plaque à restaurer.',
+        action: { label: 'Ouvrir une plaque', href: exhibitPath(id) }
+    }, { once: true, unsolicited: true });
 }
 
 export function guideNoToken (): void
