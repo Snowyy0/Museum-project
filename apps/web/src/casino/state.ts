@@ -2,13 +2,14 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { catalogue } from '@musea/shared/content';
 import type { WingId } from '@musea/shared';
 import { store, type Rarity } from '../state/store';
+import { parseSaved, readStorage, saveStorage, savedCount } from '../state/browserStorage';
 import { observe, type Prefs, type Signal } from './rules/croupier';
 import type { Skill, BluffRound } from './rules/bluff';
-import type { Bet, InsideKind, Settlement } from './rules/roulette';
+import { INSIDE_KINDS, type Bet, type InsideKind, type Settlement } from './rules/roulette';
 
 // The casino's own state, kept apart from the museum store. The museum store holds what the
 // server owns (balance, cards, restorations); this one holds the table: chips laid out but not yet
-// played, the last numbers, the Croupier's beliefs and the bluff table. In memory only.
+// played, the Croupier's beliefs and the bluff table. Settled standalone spins come from the visit.
 
 export interface SpinResult {
     operationId: string;
@@ -55,11 +56,16 @@ export interface CasinoState {
     table: { round: BluffRound | null; staked: boolean; outcome: BluffOutcome | null; error: string | null };
 }
 
+const CASINO_STORAGE_KEY = 'musea:casino:v1';
+const saved = parseSaved(readStorage(CASINO_STORAGE_KEY));
+const chip = saved?.chip === 5 || saved?.chip === 10 ? saved.chip : 1;
+const kind = INSIDE_KINDS.find((item) => item === saved?.kind) ?? 'plein';
+
 const initial: CasinoState = {
-    bets: [], prison: [], lastBets: [], history: [], chip: 1, kind: 'plein', phase: 'jeux',
+    bets: [], prison: [], lastBets: [], history: [], chip, kind, phase: 'jeux',
     message: null, spinning: false, result: null, error: null, pending: null,
     prefs: {}, skill: {}, opened: [], jackpots: [],
-    bluff: { won: 0, lost: 0, recent: [] },
+    bluff: { won: savedCount(saved?.won) ? saved.won : 0, lost: savedCount(saved?.lost) ? saved.lost : 0, recent: [] },
     table: { round: null, staked: false, outcome: null, error: null }
 };
 
@@ -70,7 +76,11 @@ export const casino = {
     get: (): CasinoState => state,
     set (patch: Partial<CasinoState> | ((s: CasinoState) => Partial<CasinoState>)): void
     {
+        const previous = state;
         state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
+        const { chip, kind, bluff } = state;
+        if (chip !== previous.chip || kind !== previous.kind || bluff.won !== previous.bluff.won || bluff.lost !== previous.bluff.lost)
+            saveStorage(CASINO_STORAGE_KEY, { chip, kind, won: bluff.won, lost: bluff.lost });
         listeners.forEach((l) => l());
     },
     subscribe (listener: () => void): () => void
@@ -123,8 +133,14 @@ export function forgetTastes (): void
 
 // A restoration is the strongest signal: watch the server-owned list rather than the button.
 let knownRestored = store.get().restored;
+let knownRoulette = store.get().localRoulette;
 store.subscribe(() => {
-    const restored = store.get().restored;
+    const { restored, localRoulette } = store.get();
+    if (localRoulette !== knownRoulette)
+    {
+        knownRoulette = localRoulette;
+        casino.set(localRoulette);
+    }
     if (restored === knownRestored) return;
     const fresh = restored.filter((id) => !knownRestored.includes(id));
     knownRestored = restored;

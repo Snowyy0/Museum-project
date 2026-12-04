@@ -1,6 +1,6 @@
 import { catalogue } from '@musea/shared/content';
 import { store, announce } from '../state/store';
-import { fetchVisit, newOperationId, VisitError } from '../api/visitApi';
+import { fetchVisit, isMemoryVisit, newOperationId, VisitError } from '../api/visitApi';
 import { guideNoToken } from '../guide';
 import { pocketMap, interest, type PocketMap } from './rules/croupier';
 import { insideBet, announcement, type Bet } from './rules/roulette';
@@ -103,9 +103,12 @@ export async function spinRoulette (): Promise<void>
         });
         casino.set((st) => ({
             spinning: false, phase: 'jeux', pending: null, result,
-            bets: [], prison: result.prison, lastBets: op.bets,
-            history: [result.number, ...st.history].slice(0, 12),
-            jackpots: result.jackpot && !st.jackpots.includes(result.jackpot) ? [...st.jackpots, result.jackpot] : st.jackpots
+            bets: [], lastBets: op.bets,
+            ...(!isMemoryVisit() && {
+                prison: result.prison,
+                history: [result.number, ...st.history].slice(0, 12),
+                jackpots: result.jackpot && !st.jackpots.includes(result.jackpot) ? [...st.jackpots, result.jackpot] : st.jackpots
+            })
         }));
         announce(resultText(result));
     }

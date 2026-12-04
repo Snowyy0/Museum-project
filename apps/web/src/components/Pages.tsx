@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FIRST_YEAR, LAST_YEAR, WINGS, ROOM_LABELS, FICTION_LABEL, exhibitsInWing, exhibitPath, type Exhibit } from '@musea/shared';
 import { catalogue } from '@musea/shared/content';
-import { useStore, store, type Rarity } from '../state/store';
+import { useStore, store, setAudienceConsent, type Rarity } from '../state/store';
 import { navigate } from '../router';
 import { KeysHelp } from './KeysHelp';
 import { getArtUrl } from '../game/art/exhibits';
 import { getMuseaPortrait } from '../game/art/characters';
-import { usesMockVisit } from '../api/visitApi';
+import { audienceEnabled } from '../api/audienceApi';
 import '../styles/museum-pages.css';
 
 function Page ({ title, introduction, room, children }: {
     title: string;
     introduction?: string;
-    room?: 'exhibits' | 'tours' | 'collections';
+    room?: 'exhibits' | 'tours' | 'collections' | 'about';
     children: ReactNode;
 })
 {
@@ -236,24 +236,187 @@ export function CollectionsPage ()
 
 export function AboutPage ()
 {
+    const portrait = getMuseaPortrait();
+    const shareText = encodeURIComponent('Découvre MUSEA 2046, le musée d’un futur que nous avons vécu. https://musea-2046-cesi.pages.dev/');
     return (
-        <Page title="À propos">
-            <p>Tu reviens de 2046 et tes souvenirs s’effacent. MUSEA 2046 expose les réussites que l’Humanité aurait pu vivre entre 2006 et 2046. <strong>Chaque exposition est une fiction</strong>, signalée par l’étiquette « {FICTION_LABEL} », y compris celles datées d’avant 2026.</p>
-            <p>Projet de l’équipe Driven minds pour la Nuit de l’Info 2026. La visite animée est facultative : tout se fait aussi au clavier, avec les liens et boutons sous la scène, ou depuis la <a href="/expositions">vue en liste</a>.</p>
-            <h2>Commandes clavier</h2>
-            <KeysHelp scene="explore" />
-            <h2>Données et confidentialité</h2>
-            <p>{usesMockVisit
-                ? 'Cette version garde ta progression en mémoire jusqu’au rechargement de la page. Elle ne dépose aucun cookie.'
-                : 'Si le service des visites est disponible, un cookie de session permet de retrouver ta progression. Dans la version autonome, la progression est oubliée au rechargement.'} Toutes les ressources sont servies depuis ce site.</p>
-            <p>Ce navigateur mémorise uniquement tes réglages de MUSEA (visibilité, format et fréquence des conseils).</p>
-            <h2>Crédits</h2>
-            <ul>
-                <li>Illustrations pixel, personnages et MUSEA : dessinés par le code du jeu. Décor des galeries HTML : illustration générée pour MUSEA 2046.</li>
-                <li>Police Press Start 2P, The Press Start 2P Project Authors, licence SIL Open Font License 1.1, hébergée sur ce site.</li>
-                <li>Moteur Phaser et modèle de projet React + TypeScript de Phaser Studio, licence MIT.</li>
-                <li>Indicateur de chargement « Litha Coffee Loading » réalisé pour le défi du partenaire Litha Espresso.</li>
-            </ul>
+        <Page title="À propos" room="about">
+            <div className="about-layout">
+                <AboutPanel id="musee" title="MUSEA 2046" icon="◫">
+                    <div className="about-intro">
+                        <div>
+                            <p>Tu reviens de 2046 et tes souvenirs s’effacent. MUSEA 2046 expose les réussites que l’humanité aurait pu vivre entre 2006 et 2046. <strong>Chaque exposition est une fiction</strong>, signalée par l’étiquette « {FICTION_LABEL} », y compris celles datées d’avant 2026.</p>
+                            <p>L’équipe Driven minds a créé ce musée pour la Nuit de l’Info 2026. Tu peux aussi visiter au clavier ou depuis la <a href="/expositions">vue en liste</a>.</p>
+                        </div>
+                        {portrait && <div className="about-portrait" aria-hidden="true"><img src={portrait} alt="" width={78} height={132} /></div>}
+                    </div>
+                </AboutPanel>
+                <AboutPanel id="commandes" title="Commandes clavier" icon="⌨" className="about-keys">
+                    <KeysHelp scene="explore" />
+                </AboutPanel>
+                <AboutPanel id="donnees" title="Données et confidentialité" icon="◈">
+                    <p>Le navigateur garde tes préférences, ta visite guidée et le travail du PC rétro. Dans la démo autonome, tu retrouves aussi tes souvenirs, tes jetons et tes cartes après un rechargement.</p>
+                    <p>Tu peux choisir si les ouvertures de plaques alimentent le compteur d’audience. La visite reste accessible quel que soit ton choix.</p>
+                    <div className="about-links">
+                        <a href="#defi-2">Gérer la mesure d’audience</a>
+                        <a href="/confidentialite">Politique de confidentialité</a>
+                        <a href="/mentions-legales">Mentions légales</a>
+                    </div>
+                </AboutPanel>
+                <AboutPanel id="credits" title="Crédits" icon="✦">
+                    <ul>
+                        <li>Sprites du jeu et de MUSEA dessinés par le code. Décor des galeries HTML généré pour le musée.</li>
+                        <li>Polices hébergées avec le site. Press Start 2P et Atkinson Hyperlegible sous licence SIL OFL, OpenDyslexic selon sa licence distribuée.</li>
+                        <li>Phaser et modèle React + TypeScript de Phaser Studio, sous licence MIT.</li>
+                        <li>« Litha Coffee Loading », réalisé pour le défi Litha Espresso.</li>
+                        <li>Son d’accueil « Technology Tech Technology » par prettyjohn1.</li>
+                    </ul>
+                </AboutPanel>
+                <AboutPanel id="defi-2" title="Défi 2 · Conforme by design" icon="⬡" className="about-challenge">
+                    <div className="about-challenge__grid">
+                        <div>
+                            <h3>Mesure d’audience</h3>
+                            <AudiencePreference />
+                            <a href="/statistiques">Consulter les statistiques</a>
+                        </div>
+                        <div>
+                            <h3>Partager le musée</h3>
+                            <p>Ton réseau s’ouvre quand tu actives un lien. Le texte et l’adresse publique du musée sont préremplis.</p>
+                            <div className="about-actions">
+                                <a className="btn" href={`https://bsky.app/intent/compose?text=${shareText}`} target="_blank" rel="noopener noreferrer">Bluesky <span aria-hidden="true">↗</span></a>
+                                <a className="btn" href={`https://share.joinmastodon.org/#text=${shareText}`} target="_blank" rel="noopener noreferrer">Mastodon <span aria-hidden="true">↗</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </AboutPanel>
+            </div>
+        </Page>
+    );
+}
+
+function AboutPanel ({ id, title, icon, className = '', children }: { id: string; title: string; icon: string; className?: string; children: ReactNode })
+{
+    return (
+        <section className={`museum-frame about-panel ${className}`} aria-labelledby={id}>
+            <h2 id={id}><span aria-hidden="true">{icon}</span> {title}</h2>
+            <div className="about-panel__body">{children}</div>
+        </section>
+    );
+}
+
+function AudiencePreference ()
+{
+    const consent = useStore((s) => s.audienceConsent);
+    return (
+        <>
+            <p>Avec ton accord, le compteur reçoit l’identifiant public de la plaque ouverte. Il conserve un total par plaque et par jour, sans cookie de mesure ni identifiant de visite.</p>
+            {audienceEnabled ? <>
+                <div className="about-actions" aria-label="Choix de mesure d’audience" role="group">
+                    <button className="btn" type="button" aria-pressed={consent === true} onClick={() => setAudienceConsent(true)}>Accepter</button>
+                    <button className="btn" type="button" aria-pressed={consent === false} onClick={() => setAudienceConsent(false)}>Refuser</button>
+                </div>
+                <p role="status" className="about-status">{consent === true ? 'Mesure autorisée.' : consent === false ? 'Mesure refusée.' : 'Mesure inactive tant que tu n’as pas accepté.'}</p>
+            </> : <p className="about-status">La mesure d’audience est désactivée sur cette version.</p>}
+        </>
+    );
+}
+
+const privacyEmail = (import.meta.env.VITE_PRIVACY_EMAIL as string | undefined)?.trim();
+
+export function PrivacyPage ()
+{
+    return (
+        <Page title="Confidentialité" room="about">
+            <div className="about-layout about-layout--single">
+                <AboutPanel id="traitements" title="Données utilisées pendant la visite" icon="◈">
+                    <ul>
+                        <li><strong>Navigation et sécurité.</strong> L’hébergeur traite les informations techniques nécessaires à l’accès au site, dont l’adresse IP et la requête. L’intérêt légitime visé est de servir et sécuriser la visite. Les ressources du musée sont servies depuis ce site.</li>
+                        <li><strong>Progression.</strong> La démo autonome conserve dans <code>musea:visit:v1</code> les souvenirs restaurés, jetons, cartes et résultats récents de la roue, dont les mises en prison. Si un service de visite est raccordé, il peut utiliser un cookie de session pour retrouver sa propre progression.</li>
+                        <li><strong>Préférences et parcours.</strong> Ton navigateur garde les choix du guide (<code>musea:guide</code>), d’affichage et de son (<code>musea:display:v1</code>), le profil de confort et sa police (<code>musea:comfort:v1</code>), la visite guidée et l’aile favorisée (<code>musea:experience:v1</code>), ainsi que les réglages de mise et les scores de bluff (<code>musea:casino:v1</code>). Il garde aussi les programmes et la progression du PC rétro (<code>musea.dlang.studio.v1</code>). Ces sauvegardes restent sur cet appareil jusqu’à leur effacement.</li>
+                        <li><strong>Conservateur et Roue du Confort.</strong> À ta demande, le serveur peut envoyer à OpenRouter des thèmes du catalogue, des plaques publiques ou un mode de lecture, sans texte libre, cookie de visite ni adresse IP transmise par l’application. Une version locale prend le relais si le service est indisponible. La lecture audio utilise les voix locales du navigateur.</li>
+                        <li><strong>Partage.</strong> En ouvrant un lien vers Bluesky ou l’outil de partage de Mastodon, tu quittes le musée. Le réseau applique sa propre politique et reçoit le texte de partage ainsi que l’adresse publique proposée.</li>
+                    </ul>
+                </AboutPanel>
+                <AboutPanel id="choix" title="Gérer la mesure d’audience" icon="⬡">
+                    <AudiencePreference />
+                    <p>La mesure repose sur ton consentement. Ton choix est mémorisé pendant 180 jours dans <code>musea:audience:v1</code>. Tu peux le modifier ici à tout moment. Les statistiques affichent les totaux des 30 derniers jours.</p>
+                </AboutPanel>
+                <AboutPanel id="droits" title="Exercer tes droits" icon="✦">
+                    <p>L’équipe Driven minds édite le musée. Selon les données concernées, tu peux demander l’accès, la rectification, l’effacement, la limitation ou t’opposer au traitement. Les données locales peuvent être effacées dans les paramètres de ton navigateur.</p>
+                    {privacyEmail ? <p>Pour exercer tes droits, écris à <a href={`mailto:${privacyEmail}`}>{privacyEmail}</a>.</p>
+                        : <p>Le contact dédié de l’équipe reste à renseigner.</p>}
+                    <p>Tu peux aussi <a href="https://www.cnil.fr/fr/adresser-une-plainte" rel="noreferrer">adresser une réclamation à la CNIL</a>.</p>
+                    <a href="/a-propos">Retour à À propos</a>
+                </AboutPanel>
+            </div>
+        </Page>
+    );
+}
+
+export function LegalPage ()
+{
+    return (
+        <Page title="Mentions légales" room="about">
+            <div className="about-layout about-layout--single">
+                <AboutPanel id="edition" title="Édition du site" icon="◫">
+                    <p>MUSEA 2046 est un projet de l’équipe Driven minds pour la Nuit de l’Info 2026. Les événements exposés sont des fictions.</p>
+                    {privacyEmail && <p>Pour joindre l’équipe, écris à <a href={`mailto:${privacyEmail}`}>{privacyEmail}</a>.</p>}
+                </AboutPanel>
+                <AboutPanel id="hebergement" title="Hébergement de la démo publique" icon="◈">
+                    <p>Cloudflare, Inc. · 101 Townsend St., San Francisco, CA 94107, États-Unis · +1 650 319 8930.</p>
+                    <p>Les informations relatives à la publication et les coordonnées du responsable doivent être validées par l’équipe avant la remise au jury.</p>
+                    <div className="about-links"><a href="/confidentialite">Politique de confidentialité</a><a href="/a-propos">Retour à À propos</a></div>
+                </AboutPanel>
+            </div>
+        </Page>
+    );
+}
+
+interface AudienceStats {
+    from: string;
+    through: string;
+    views: Array<{ exhibitId: string; views: number }>;
+}
+
+export function StatisticsPage ()
+{
+    const [stats, setStats] = useState<AudienceStats | null>();
+    const [requestId, refresh] = useState(0);
+    useEffect(() => {
+        const controller = new AbortController();
+        fetch('/api/audience/stats', { credentials: 'omit', signal: controller.signal })
+            .then((response) => {
+                if (!response.ok) throw new Error('Statistics unavailable');
+                return response.json() as Promise<AudienceStats>;
+            })
+            .then((data) => { if (!controller.signal.aborted) setStats(Array.isArray(data.views) ? data : null); })
+            .catch(() => { if (!controller.signal.aborted) setStats(null); });
+        return () => controller.abort();
+    }, [requestId]);
+    const rows = stats?.views.flatMap(({ exhibitId, views }) => {
+        const exhibit = catalogue.byId.get(exhibitId);
+        return exhibit && Number.isSafeInteger(views) && views > 0 ? [{ exhibit, views }] : [];
+    }).sort((a, b) => b.views - a.views || a.exhibit.title.localeCompare(b.exhibit.title, 'fr'));
+    return (
+        <Page title="Statistiques" room="about">
+            <div className="about-layout about-layout--single">
+                <AboutPanel id="frequentation" title="Ouvertures de plaques" icon="⬡">
+                    <p>Totaux des ouvertures comptées avec accord sur les 30 derniers jours. Une même personne peut ouvrir plusieurs fois une plaque.</p>
+                    <div className="about-actions">
+                        <button className="btn" type="button" onClick={() => { setStats(undefined); refresh((value) => value + 1); }}>Actualiser</button>
+                        <a className="btn" href="/a-propos#defi-2">Retour au défi</a>
+                    </div>
+                    {stats === undefined ? <p role="status">Chargement des statistiques…</p>
+                        : !stats ? <p role="status">Le compteur n’est pas disponible sur cette version.</p>
+                            : !rows?.length ? <p role="status">Aucune ouverture de plaque comptée sur cette période.</p>
+                                : <table className="about-stats">
+                                    <caption>Du {stats.from} au {stats.through} (UTC)</caption>
+                                    <thead><tr><th scope="col">Souvenir</th><th scope="col">Ouvertures</th></tr></thead>
+                                    <tbody>{rows.map(({ exhibit, views }) => (
+                                        <tr key={exhibit.id}><th scope="row"><a href={exhibitPath(exhibit.id)}>{exhibit.title}</a></th><td>{views}</td></tr>
+                                    ))}</tbody>
+                                </table>}
+                </AboutPanel>
+            </div>
         </Page>
     );
 }

@@ -1,12 +1,15 @@
 import { catalogue } from '@musea/shared/content';
-import { store, type Card, type Rarity, type State } from '../state/store';
+import { isWingId } from '@musea/shared';
+import { store, emptyLocalRoulette, type Card, type LocalRoulette, type Rarity, type State } from '../state/store';
+import { parseSaved, readStorage, saveStorage, savedCount } from '../state/browserStorage';
+import { betFromKey, isSimpleChance, POCKETS } from '../casino/rules/roulette';
 
 /*
  * Visit operations, shaped like the proposed contract in docs/ARCHITECTURE.md:
  *   PUT  /api/visit/restorations/:id  → one token per exhibit per visit, replay-safe
  * The roulette's spins and bluffs live in the casino module (src/casino/api.ts), on the same
  * transport and the same ordered queue, through the helpers exported at the end of this file.
- * The server owns real visits. The in-memory transport supports the standalone demo.
+ * The server owns real visits. The standalone transport stores its own visit in the browser.
  */
 
 export class VisitError extends Error
@@ -49,7 +52,7 @@ function restoreInMemory (exhibitId: string): Promise<RestoreResult>
             }
             const restored = [...s.restored, exhibitId];
             const balance = s.balance + 1;
-            store.set({ restored, balance });
+            saveLocalVisit({ restored, balance });
             resolve({ restored, balance, newlyAwarded: true });
         }, 350);
     });
@@ -63,6 +66,48 @@ export function newOperationId (): string
 }
 
 type Snapshot = Pick<State, 'restored' | 'balance' | 'cards'>;
+type LocalSnapshot = Snapshot & Pick<State, 'localRoulette'>;
+const LOCAL_VISIT_KEY = 'musea:visit:v1';
+let localRevision: string | null = null;
+
+function readRoulette (value: unknown): LocalRoulette
+{
+    if (!value || typeof value !== 'object') return emptyLocalRoulette;
+    const { prison, jackpots, history } = value as Record<string, unknown>;
+    return {
+        prison: Array.isArray(prison) ? prison.flatMap((stake) => {
+            if (typeof stake?.key !== 'string' || !savedCount(stake.stake) || stake.stake === 0) return [];
+            const bet = betFromKey(stake.key);
+            return bet && isSimpleChance(bet.kind) ? [{ ...bet, stake: stake.stake, prison: true }] : [];
+        }) : [],
+        jackpots: Array.isArray(jackpots) ? [...new Set(jackpots.filter(isWingId))] : [],
+        history: Array.isArray(history) ? history.filter((n) => savedCount(n) && n < POCKETS).slice(0, 12) : []
+    };
+}
+
+function syncLocalVisit (): void
+{
+    const revision = readStorage(LOCAL_VISIT_KEY);
+    if (revision === undefined || revision === localRevision) return;
+    localRevision = revision;
+    const saved = parseSaved(revision);
+    try
+    {
+        if (saved) store.set({ ...asSnapshot(saved), localRoulette: readRoulette(saved.localRoulette) });
+        else if (revision === null) store.set({ restored: [], balance: 0, cards: [], localRoulette: emptyLocalRoulette });
+    }
+    catch { /* An invalid old value can be replaced by the next successful operation. */ }
+}
+
+/** Write the standalone balance, cards and roulette obligations together. */
+export function saveLocalVisit (patch: Partial<LocalSnapshot>): void
+{
+    const { restored, balance, cards, localRoulette } = store.get();
+    const revision = saveStorage(LOCAL_VISIT_KEY, { restored, balance, cards, localRoulette, ...patch });
+    if (revision !== undefined) localRevision = revision;
+    store.set(patch);
+}
+
 type Transport = {
     restore: (exhibitId: string) => Promise<RestoreResult>;
 };
@@ -76,7 +121,12 @@ let writes: Promise<unknown> = Promise.resolve();
 function afterHydration<T> (operation: () => Promise<T>): Promise<T>
 {
     // Apply authoritative responses in request order, even when controls are used concurrently.
-    const result = writes.then(fetchVisit).then(operation);
+    const result = writes.then(fetchVisit).then(() => {
+        if (!isMemoryVisit()) return operation();
+        const run = (): Promise<T> => { syncLocalVisit(); return operation(); };
+        // Serialise same-origin tabs as well as operations queued in this tab.
+        return typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request(LOCAL_VISIT_KEY, run) : run();
+    });
     writes = result.catch(() => {});
     return result;
 }
@@ -134,13 +184,18 @@ export async function fetchSnapshot (): Promise<void>
 export function fetchVisit (): Promise<void>
 {
     hydration ??= (async () => {
-        if (usesMockVisit) return;
+        if (usesMockVisit) { syncLocalVisit(); return; }
         try
         {
             const response = await request('/api/visit');
             const isStaticSite = response.status === 404 || response.status === 405
                 || (response.ok && response.headers.get('content-type')?.includes('text/html'));
-            if (isStaticSite && import.meta.env.VITE_USE_MOCK_API !== 'false') { transport = mock; return; }
+            if (isStaticSite && import.meta.env.VITE_USE_MOCK_API !== 'false')
+            {
+                transport = mock;
+                syncLocalVisit();
+                return;
+            }
             if (response.ok) store.set(asSnapshot(await response.json()));
         }
         catch { /* The catalogue remains readable and future server operations can retry. */ }
@@ -181,3 +236,7 @@ export function isMemoryVisit (): boolean
 {
     return transport === mock;
 }
+
+if (typeof window !== 'undefined') window.addEventListener('storage', (event) => {
+    if (isMemoryVisit() && (event.key === LOCAL_VISIT_KEY || event.key === null)) syncLocalVisit();
+});

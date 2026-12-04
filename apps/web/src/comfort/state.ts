@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react';
-import { store, updateSettings, announce, type Settings } from '../state/store';
-import { PRESETS, type PresetId, type ComfortFont } from './presets';
+import { store, updateSettings, announce, validDisplaySettings, type Settings } from '../state/store';
+import { parseSaved, readStorage, saveStorage } from '../state/browserStorage';
+import { PRESET_IDS, PRESETS, type PresetId, type ComfortFont } from './presets';
 import { NO_SIGNALS, type Signals } from './wheel';
 
-// Comfort profile state, in memory only (nothing is stored or sent).
+// Save the visitor's chosen profile and font. Behavioural signals stay in the current tab.
 
 export interface ComfortState {
     active: PresetId | null;
@@ -17,8 +18,16 @@ export interface ComfortState {
     wheel: { rotation: number; spinning: boolean; frozen: Record<PresetId, number> | null; landed: PresetId | null };
 }
 
+const COMFORT_STORAGE_KEY = 'musea:comfort:v1';
+const previousProfile = parseSaved(readStorage(COMFORT_STORAGE_KEY));
+const active = PRESET_IDS.find((id) => id === previousProfile?.active) ?? null;
+const previousSettings = previousProfile?.saved;
 const initial: ComfortState = {
-    active: null, source: null, font: 'atkinson', saved: null, signals: NO_SIGNALS,
+    active,
+    source: active ? (previousProfile?.source === 'roue' ? 'roue' : 'choix') : null,
+    font: previousProfile?.font === 'opendyslexic' ? 'opendyslexic' : 'atkinson',
+    saved: active && previousSettings && typeof previousSettings === 'object' ? validDisplaySettings(previousSettings) : null,
+    signals: NO_SIGNALS,
     wheel: { rotation: 0, spinning: false, frozen: null, landed: null }
 };
 let state = initial;
@@ -28,7 +37,11 @@ export const comfort = {
     get: (): ComfortState => state,
     set (patch: Partial<ComfortState> | ((s: ComfortState) => Partial<ComfortState>)): void
     {
+        const previous = state;
         state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
+        const { active, source, font, saved } = state;
+        if (active !== previous.active || source !== previous.source || font !== previous.font || saved !== previous.saved)
+            saveStorage(COMFORT_STORAGE_KEY, { active, source, font, saved });
         listeners.forEach((l) => l());
     },
     subscribe (listener: () => void): () => void

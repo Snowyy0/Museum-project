@@ -1,4 +1,4 @@
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { NO_SIGNALS, nudges, weights, probabilities, slices, drawPreset, landingRotation } from '../apps/web/src/comfort/wheel';
 import { PRESET_IDS } from '../apps/web/src/comfort/presets';
 import { jitterOf } from '../apps/web/src/comfort/behaviour';
@@ -72,4 +72,19 @@ it('restores the settings a profile changed, without undoing the visitor’s own
     updateSettings({ textScale: 2 });
     applyPreset('grand', 'choix');
     expect(store.get().settings.textScale).toBe(2); // never shrinks enlarged text
+});
+
+it('keeps the original display settings available when a saved profile is turned off after reload', async () => {
+    const disk = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (key: string) => disk.get(key) ?? null, setItem: (key: string, value: string) => disk.set(key, value) });
+    updateSettings({ textScale: 1.25 });
+    applyPreset('grand', 'choix');
+    vi.resetModules();
+
+    const reloaded = await import('../apps/web/src/comfort/state');
+    const { store: reloadedStore } = await import('../apps/web/src/state/store');
+    expect(reloadedStore.get().settings.textScale).toBe(1.5);
+    expect(reloaded.comfort.get().active).toBe('grand');
+    reloaded.clearPreset();
+    expect(reloadedStore.get().settings.textScale).toBe(1.25);
 });

@@ -62,6 +62,25 @@ it('puts simple chances en prison on the zero and frees them on the next spin', 
     expect(store.get().balance).toBe(2);
 });
 
+it('keeps a completed card and its held stake together after refresh', async () => {
+    const disk = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (key: string) => disk.get(key) ?? null, setItem: (key: string, value: string) => disk.set(key, value) });
+    const before = await setup(true);
+    await before.restoreExhibit(seed);
+    drawSequence(0);
+    await before.spinRouletteOperation('op-zero', [{ key: 'rouge', stake: 1 }], []);
+
+    const reloaded = await setup(true);
+    await reloaded.fetchVisit();
+    expect(reloaded.store.get()).toMatchObject({ balance: 0, cards: [{ operationId: 'op-zero' }] });
+    expect(reloaded.casino.get()).toMatchObject({ prison: [{ key: 'rouge', stake: 1 }], history: [0] });
+    drawSequence(3);
+    const result = await reloaded.spinRouletteOperation('op-free', [], []);
+    expect(result.settlement.outcomes[0]).toMatchObject({ outcome: 'libere', amount: 1 });
+    expect(reloaded.store.get().balance).toBe(1);
+    expect(reloaded.casino.get()).toMatchObject({ prison: [], history: [3, 0] });
+});
+
 it('plays one token on the Croupier’s suggestion when the layout is empty', async () => {
     const { restoreExhibit, spinRoulette, casino, store } = await setup(true);
     await spinRoulette();

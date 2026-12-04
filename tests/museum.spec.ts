@@ -105,6 +105,7 @@ test('V2 retries a failed restoration and finds the same reward in a tour and af
     await expect(page.getByText('✓ Souvenir restauré.', { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByText('✓ Souvenir restauré.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Étape suivante' })).toBeVisible();
     expect(requests).toBe(2);
 });
 
@@ -265,6 +266,7 @@ test('MUSEA gives a clear next action and returns focus at a narrow width', asyn
     await expect(page.locator('#game-container canvas')).toBeVisible();
     await dismissCoffee(page);
     const guide = page.getByRole('complementary', { name: 'MUSEA, guide holographique' });
+    await expect(guide).toHaveCount(0);
     const opener = page.getByRole('button', { name: /Parler à MUSEA/ });
     await page.locator('.game-access > summary').click();
     await opener.click();
@@ -345,10 +347,50 @@ test('CESI guide detects idle time, remembers visibility and frequency, and can 
     });
 });
 
+test('the hub opening sound stops on departure and remembers mute after refresh', async ({ page }) => {
+    await page.addInitScript(() => {
+        window.Audio = new Proxy(window.Audio, {
+            construct (target, args)
+            {
+                const audio = Reflect.construct(target, args) as HTMLAudioElement;
+                const root = document.documentElement;
+                root.dataset.hubPlayback = 'ready';
+                audio.addEventListener('playing', () => { root.dataset.hubPlayback = 'playing'; });
+                audio.addEventListener('pause', () => { root.dataset.hubPlayback = 'paused'; });
+                return audio;
+            }
+        });
+    });
+    const root = page.locator('html');
+    const control = page.getByRole('button', { name: 'Son d’accueil' });
+    await page.goto('/expositions');
+    await expect(control).toHaveCount(0);
+    await expect(root).not.toHaveAttribute('data-hub-playback', /.+/);
+
+    const home = page.getByRole('link', { name: 'MUSEA 2046, retour à l’accueil' });
+    await home.click();
+    await expect(control).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toHaveAttribute('data-hub-playback', 'playing');
+    await page.getByRole('link', { name: 'Expositions', exact: true }).click();
+    await expect(root).toHaveAttribute('data-hub-playback', 'paused');
+    await expect(control).toHaveCount(0);
+    await home.click();
+    await expect(root).toHaveAttribute('data-hub-playback', 'paused');
+    await control.click();
+    await page.reload();
+    await expect(control).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).not.toHaveAttribute('data-hub-playback', /.+/);
+    await control.click();
+    await expect(root).toHaveAttribute('data-hub-playback', 'playing');
+    await control.click();
+    await expect(root).toHaveAttribute('data-hub-playback', 'paused');
+});
+
 test('the game fills the window with the directory closed at desktop and mobile widths', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#game-container canvas')).toBeVisible();
     await dismissCoffee(page);
+    await expect(page.getByRole('complementary', { name: 'MUSEA, guide holographique' })).toHaveCount(0);
     for (const width of [1280, 390])
     {
         await page.setViewportSize({ width, height: 800 });

@@ -34,6 +34,9 @@ test('the Roue du Confort applies a profile to the whole museum and gives it bac
     await expect(preview.locator('.plaque__summary')).toBeVisible();
     await page.getByRole('radio', { name: 'OpenDyslexic' }).check();
     await expect(page.locator('html')).toHaveAttribute('data-comfort-font', 'opendyslexic');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-comfort', 'dys');
+    await expect(page.locator('html')).toHaveAttribute('data-comfort-font', 'opendyslexic');
 
     // Back to normal from the badge shown on every page.
     await page.getByRole('button', { name: 'Affichage normal', exact: true }).click();

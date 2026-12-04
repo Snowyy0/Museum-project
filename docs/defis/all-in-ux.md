@@ -105,6 +105,6 @@ Tout se fait aussi sans la scène animée : chaque élément a un bouton ou un l
 
 ## Limites connues
 
-- Sur un hébergement statique, la visite tourne sur la doublure en mémoire et s’efface au rechargement ; le casino n’utilise ni cookie ni stockage. Le serveur de visite (R2) prend le relais avec le contrat de `docs/ARCHITECTURE.md` : il tire le numéro, garde les mises en prison et devra garder la réponse des manches de bluff.
+- Sur un hébergement statique, le navigateur garde la progression et les résultats validés de la roulette après rechargement. L’API de visite, quand elle est raccordée, reste la source du solde, des cartes et des mises en prison selon `docs/ARCHITECTURE.md`.
 - Les annonces de cylindre (voisins du zéro, tiers, orphelins) ne sont pas proposées.
 - Le modèle de langage du conservateur dépend du règlement IA officiel et du choix d’hébergement (R1, R2, R6). En attendant, la sélection locale est étiquetée comme telle.
