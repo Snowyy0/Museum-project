@@ -4,12 +4,14 @@ import { useStore, dismissGuide, silenceGuide, announce, updateSettings, store, 
 import { navigate } from '../router';
 import { exhibitPath } from '@musea/shared';
 import { t } from '../guide';
+import { getMuseaMoodPortrait } from '../game/art/characters';
 
-export function GuidePanel ({ onAction }: { onAction: (a: GuideAction) => void })
+export function GuidePanel ({ onAction, onOpenChat }: { onAction: (a: GuideAction) => void; onOpenChat?: () => void })
 {
     const msg = useStore((s) => s.guide.message);
     const enabled = useStore((s) => s.settings.guideEnabled);
     const compact = useStore((s) => s.settings.guideCompact);
+    const mood = useStore((s) => s.mascotMood);
     const speaker = useRef<HTMLHeadingElement>(null);
     const reveal = useRef<HTMLButtonElement>(null);
     const opener = useRef<HTMLElement | null>(null);
@@ -37,15 +39,20 @@ export function GuidePanel ({ onAction }: { onAction: (a: GuideAction) => void }
         </aside>
     );
     const action = msg.action;
+    const portrait = getMuseaMoodPortrait(mood === 'idle' ? 'wave' : mood);
 
     return (
         <aside className="guide dialogue" aria-label="MUSEA, guide holographique">
-            <h2 className="guide__name" tabIndex={-1} ref={speaker} aria-describedby="musea-advice">MUSEA <span>Guide du musée</span></h2>
+            <div className="guide__head">
+                {portrait && <span className="guide__avatar" aria-hidden="true"><img src={portrait} alt="" /></span>}
+                <h2 className="guide__name" tabIndex={-1} ref={speaker} aria-describedby="musea-advice">MUSEA <span>Guide du musée</span></h2>
+            </div>
             <p className="guide__text" id="musea-advice">{msg.text}</p>
             <div className="guide__actions">
                 {action && (action.href
                     ? <a className="btn btn--small btn--primary" href={action.href} onClick={() => dismissGuide()}>{action.label}</a>
                     : <button type="button" className="btn btn--small btn--primary" onClick={() => { dismissGuide(); onAction(action); }}>{action.label}</button>)}
+                {onOpenChat && <button type="button" className="btn btn--small" onClick={onOpenChat}>Discuter avec MUSEA</button>}
                 <button type="button" className="btn btn--small btn--quiet" onClick={() => close(false)}>Fermer ce conseil</button>
                 <button type="button" className="btn btn--small btn--quiet" onClick={() => {
                     updateSettings({ guideCompact: true });

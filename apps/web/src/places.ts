@@ -3,7 +3,7 @@ import { catalogue } from '@musea/shared/content';
 
 // Every interactive spot in the scenery has an HTML twin built from this list, so the walk is optional.
 
-export type PlaceCommand = 'talk' | 'coffee' | 'start-tour' | 'terminal' | 'spin' | 'retro-pc';
+export type PlaceCommand = 'talk' | 'reception' | 'coffee' | 'start-tour' | 'terminal' | 'spin' | 'retro-pc';
 export type PlaceKind = 'door' | 'case' | 'terminal' | 'guide' | 'exit' | 'coffee' | 'roulette' | 'tour' | 'collections' | 'spin' | 'computer';
 
 export interface Place {
@@ -23,7 +23,7 @@ export function lobbyPlaces (): Place[]
             id: `door-${w.id}`, kind: 'door', href: `/ailes/${w.id}`,
             label: `Porte ${i + 1} · ${w.from}–${w.to}`, detail: w.title
         })),
-        { id: 'musea', kind: 'guide', command: 'talk', label: 'Parler à MUSEA', detail: 'Un conseil pour ta visite' },
+        { id: 'musea', kind: 'guide', command: 'reception', label: 'Parler à MUSEA', detail: 'Accueil IA et conseils de visite' },
         { id: 'coffee', kind: 'coffee', command: 'coffee', label: 'Comptoir Litha', detail: 'Une pause café avec le conservateur' },
         { id: 'collections', kind: 'collections', href: '/collections', label: 'Vitrine des collections', detail: 'Souvenirs restaurés et cartes' },
         { id: 'roulette', kind: 'roulette', href: '/roulette', label: 'Roulette du Temps', detail: 'Roulette française : joue tes jetons Mémoire' }

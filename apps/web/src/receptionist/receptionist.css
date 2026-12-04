@@ -1,0 +1,204 @@
+/* MUSEA interactive AI receptionist modal styles */
+
+dialog.modal.receptionist-dialog {
+    width: min(760px, calc(100vw - 24px));
+}
+
+.receptionist__stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 2px solid var(--color-focus);
+    background: linear-gradient(135deg, #0b1e24 0%, var(--color-dialogue) 70%);
+}
+
+.receptionist__portrait {
+    position: relative;
+    width: 58px;
+    height: 74px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 50% 65%, rgb(120 242 235 / .26), #071317 75%);
+    border: 2px solid var(--color-focus);
+    overflow: hidden;
+}
+
+.receptionist__portrait img {
+    width: 39px;
+    height: 66px;
+    image-rendering: pixelated;
+    animation: musea-hover 2.2s ease-in-out infinite;
+}
+
+.receptionist__portrait--celebrate {
+    border-color: var(--color-amber);
+    background: radial-gradient(circle at 50% 65%, rgb(255 211 138 / .32), #071317 75%);
+}
+
+.receptionist__portrait--think img {
+    animation: musea-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes musea-hover {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+}
+
+@keyframes musea-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .65; }
+}
+
+.receptionist__meta {
+    flex: 1 1 200px;
+    min-width: 0;
+    display: grid;
+    gap: var(--space-1);
+}
+
+.receptionist__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.receptionist__mood {
+    font-family: var(--font-pixel);
+    font-size: .68rem;
+    color: var(--color-focus);
+    line-height: 1.6;
+}
+
+.receptionist__progress {
+    margin: 0;
+    font-size: .9rem;
+    color: var(--color-muted);
+}
+
+.receptionist__progress strong {
+    color: var(--color-text);
+}
+
+.receptionist__reset {
+    margin-left: auto;
+}
+
+.receptionist__log {
+    display: grid;
+    gap: var(--space-3);
+    max-height: min(44vh, 360px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-3);
+    border: 2px solid var(--color-wood);
+    background: #0c0a10;
+}
+
+.receptionist__msg {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 100%;
+}
+
+.receptionist__msg--user {
+    justify-items: end;
+}
+
+.receptionist__speaker {
+    margin: 0;
+    font-family: var(--font-pixel);
+    font-size: .62rem;
+    color: var(--color-focus);
+    line-height: 1.5;
+}
+
+.receptionist__msg--user .receptionist__speaker {
+    color: var(--color-amber);
+}
+
+.receptionist__bubble {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 2px solid var(--color-bronze);
+    background: var(--color-dialogue);
+    color: var(--color-text);
+    max-width: var(--measure);
+    overflow-wrap: anywhere;
+}
+
+.receptionist__msg--assistant .receptionist__bubble {
+    border-color: var(--color-focus);
+}
+
+.receptionist__msg--user .receptionist__bubble {
+    border-color: var(--color-amber);
+    background: #231915;
+}
+
+.receptionist__actions,
+.receptionist__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.receptionist__chip {
+    border-color: var(--color-bronze);
+    color: var(--color-amber);
+    text-align: left;
+}
+
+.receptionist__thinking {
+    margin: 0;
+    color: var(--color-focus);
+    font-style: italic;
+}
+
+.receptionist__form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: stretch;
+}
+
+.receptionist__input {
+    flex: 1 1 220px;
+    min-width: 0;
+    min-height: var(--target);
+    padding: var(--space-2) var(--space-3);
+    background: #0c0a10;
+    color: var(--color-text);
+    border: var(--border);
+    font: inherit;
+}
+
+.receptionist__input::placeholder {
+    color: var(--color-muted);
+}
+
+.receptionist__send {
+    flex: 0 0 auto;
+}
+
+@media (max-width: 480px) {
+    .receptionist__stage {
+        padding: var(--space-2);
+    }
+    .receptionist__reset {
+        margin-left: 0;
+    }
+    .receptionist__send {
+        width: 100%;
+    }
+}
+
+:root[data-contrast='high'] .receptionist__stage,
+:root[data-contrast='high'] .receptionist__log,
+:root[data-contrast='high'] .receptionist__input,
+:root[data-contrast='high'] .receptionist__msg--user .receptionist__bubble {
+    background: #000;
+}
