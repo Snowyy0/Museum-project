@@ -4,7 +4,6 @@ import { ExploreScene } from './ExploreScene';
 import { Player } from '../objects/Player';
 import { LOBBY_DOOR_X, LOBBY_FLOOR_Y } from '../art/backgrounds';
 import { lobbyPlaces } from '../../places';
-import { EventBus } from '../EventBus';
 import { store, type State } from '../../state/store';
 
 interface Box { x: number; y: number; w: number; h: number }
@@ -26,7 +25,6 @@ const COLLIDERS: Box[] = [
 export class Lobby extends ExploreScene
 {
     private musea!: GameObjects.Sprite;
-    private doorGlows: GameObjects.Image[] = [];
 
     constructor ()
     {
@@ -39,7 +37,7 @@ export class Lobby extends ExploreScene
         this.setupExplore();
 
         // Title banner and door signs: real text, decorative here (the HTML header carries it too).
-        this.add.text(320, 84, 'MUSEA 2046', { fontFamily: '"Press Start 2P"', fontSize: '16px', color: '#ffd38a' }).setOrigin(0.5).setDepth(-900);
+        this.add.text(320, 84, 'MUSEA 2046', { fontFamily: '"Press Start 2P"', fontSize: '13px', color: '#ffd38a' }).setOrigin(0.5).setDepth(-900);
         this.add.text(320, 101, '2006 — 2046', { fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#fff1d5' }).setOrigin(0.5).setDepth(-900);
 
         const places = lobbyPlaces();
@@ -48,13 +46,13 @@ export class Lobby extends ExploreScene
             this.add.text(x, 53, `${wing.from}–${wing.to}`, { fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#ffd38a' }).setOrigin(0.5).setDepth(-900);
             this.add.image(x, 28, `emblem-${wing.id}`).setDepth(-900);
             const glow = this.add.image(x, 160, 'glow').setScale(1.6, 2.2).setTint(wing.accent).setAlpha(0.18).setBlendMode(BlendModes.ADD).setDepth(-800);
-            this.doorGlows.push(glow);
             this.addAmbient({ targets: glow, alpha: 0.3, duration: 1600 + i * 230, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
             this.addEmitter(this.add.particles(x, 150, 'dust', {
                 x: { min: -26, max: 26 }, y: { min: -10, max: 50 }, lifespan: 2200, speedY: { min: -8, max: -3 },
                 alpha: { start: 0.8, end: 0 }, scale: { min: 0.5, max: 1 }, tint: wing.accent, frequency: 380, blendMode: BlendModes.ADD
             }).setDepth(-700));
-            const place = places[i];
+            const place = places.find((p) => p.id === `door-${wing.id}`);
+            if (!place) return;
             this.addSpot({
                 place, promptX: x, promptY: LOBBY_FLOOR_Y - 18, reach: 30,
                 distance: () => Math.hypot(this.player.x - x, (this.player.y - LOBBY_FLOOR_Y - 12) * 1.4),
@@ -112,7 +110,8 @@ export class Lobby extends ExploreScene
         ];
         for (const [id, x, y, reach, hit] of spots)
         {
-            const place = places.find((p) => p.id === id)!;
+            const place = places.find((p) => p.id === id);
+            if (!place) continue;
             this.addSpot({ place, promptX: x, promptY: y - 34, reach, distance: () => Math.hypot(this.player.x - x, this.player.y - y), hit });
         }
 
@@ -125,7 +124,6 @@ export class Lobby extends ExploreScene
         this.player.face(0, 0);
 
         this.onStore(store.get());
-        EventBus.emit('game:scene', 'Lobby');
     }
 
     protected onDigit (n: number): void

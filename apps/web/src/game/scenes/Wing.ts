@@ -7,13 +7,12 @@ import { corner, rightWall, leftWall, screenDirToGrid, GRID } from '../iso';
 import { CASE } from '../art/props';
 import { EXIT_TILES } from '../art/backgrounds';
 import { wingPlaces } from '../../places';
-import { EventBus } from '../EventBus';
+import { CASE_SLOTS, galleryCount, galleryExhibits } from '../galleryLayout';
 import { store, type State } from '../../state/store';
 import { sfx } from '../../sfx';
 
 interface Footprint { gx: number; gy: number; w: number; d: number }
 
-const CASE_SLOTS: Footprint[] = [{ gx: 2, gy: 1, w: 2, d: 2 }, { gx: 6, gy: 2, w: 2, d: 2 }, { gx: 4, gy: 6, w: 2, d: 2 }];
 const TERMINAL: Footprint = { gx: 9, gy: 5, w: 1, d: 1 };
 const PROJECTOR: Footprint = { gx: 1, gy: 4, w: 1, d: 1 };
 const BENCH: Footprint = { gx: 8, gy: 8, w: 1, d: 2 };
@@ -37,10 +36,11 @@ function distToRect (x: number, y: number, f: Footprint): number
     return Math.hypot(dx, dy);
 }
 
-/** An isometric decade wing: three display cases, the year terminal, MUSEA's projector and the exit. */
+/** An isometric decade gallery with display cases, the year terminal, MUSEA's projector and the exit. */
 export class Wing extends ExploreScene
 {
     private wing!: WingInfo;
+    private gallery = 0;
     private gx = SPAWN.gx;
     private gy = SPAWN.gy;
     private cases: CaseView[] = [];
@@ -56,22 +56,34 @@ export class Wing extends ExploreScene
         super('Wing');
     }
 
-    create (data: { wingId: WingId; focusExhibit?: string }): void
+    matches (wingId: WingId, gallery: number): boolean
     {
-        this.wing = getWing(data.wingId)!;
+        return this.wing?.id === wingId && this.gallery === gallery;
+    }
+
+    create (data: { wingId: WingId; gallery: number; focusExhibit?: string }): void
+    {
+        const wing = getWing(data.wingId);
+        if (!wing) { this.scene.stop(); return; }
+        this.wing = wing;
+        this.gallery = data.gallery;
+        this.screenPhase = 0;
         this.cases = [];
         this.yearFilter = undefined;
         this.add.image(0, 0, `room-${this.wing.id}`).setOrigin(0).setDepth(-1000);
         this.setupExplore();
 
         this.decorateWalls();
-        this.buildCases();
+        const exhibits = exhibitsInWing(catalogue, wing.id);
+        this.buildCases(galleryExhibits(exhibits, this.gallery));
+        this.addGallerySigns(galleryCount(exhibits.length));
         this.buildFurniture();
 
         const places = wingPlaces(this.wing.id);
         for (const view of this.cases)
         {
-            const place = places.find((p) => p.id === `case-${view.exhibit.id}`)!;
+            const place = places.find((p) => p.id === `case-${view.exhibit.id}`);
+            if (!place) continue;
             const top = corner(view.slot.gx, view.slot.gy);
             const bottom = corner(view.slot.gx + 2, view.slot.gy + 2);
             this.addSpot({
@@ -80,13 +92,16 @@ export class Wing extends ExploreScene
                 hit: { x: bottom.x - 40, y: top.y - CASE.P - CASE.G, w: 80, h: CASE.H }
             });
         }
+        const terminal = places.find((p) => p.id === 'terminal');
+        const guide = places.find((p) => p.id === 'guide');
+        const exit = places.find((p) => p.id === 'exit');
         const t = corner(TERMINAL.gx + 1, TERMINAL.gy + 1);
-        this.addSpot({ place: places.find((p) => p.id === 'terminal')!, promptX: t.x, promptY: t.y - 50, reach: 0.95, distance: () => distToRect(this.gx, this.gy, TERMINAL), hit: { x: t.x - 12, y: t.y - 42, w: 24, h: 42 } });
+        if (terminal) this.addSpot({ place: terminal, promptX: t.x, promptY: t.y - 50, reach: 0.95, distance: () => distToRect(this.gx, this.gy, TERMINAL), hit: { x: t.x - 12, y: t.y - 42, w: 24, h: 42 } });
         const pr = corner(PROJECTOR.gx + 0.5, PROJECTOR.gy + 0.5);
-        this.addSpot({ place: places.find((p) => p.id === 'guide')!, promptX: pr.x, promptY: pr.y - 62, reach: 1.05, distance: () => distToRect(this.gx, this.gy, PROJECTOR), hit: { x: pr.x - 16, y: pr.y - 56, w: 32, h: 60 } });
+        if (guide) this.addSpot({ place: guide, promptX: pr.x, promptY: pr.y - 62, reach: 1.05, distance: () => distToRect(this.gx, this.gy, PROJECTOR), hit: { x: pr.x - 16, y: pr.y - 56, w: 32, h: 60 } });
         const exitRect: Footprint = { gx: 0, gy: EXIT_TILES.from, w: 0.1, d: EXIT_TILES.to - EXIT_TILES.from };
         const ex = leftWall((EXIT_TILES.from + EXIT_TILES.to) / 2, 0);
-        this.addSpot({ place: places.find((p) => p.id === 'exit')!, promptX: ex.x, promptY: ex.y - 40, reach: 1.1, distance: () => distToRect(this.gx, this.gy, exitRect), hit: { x: ex.x - 26, y: ex.y - 60, w: 44, h: 62 } });
+        if (exit) this.addSpot({ place: exit, promptX: ex.x, promptY: ex.y - 40, reach: 1.1, distance: () => distToRect(this.gx, this.gy, exitRect), hit: { x: ex.x - 26, y: ex.y - 60, w: 44, h: 62 } });
 
         this.gx = SPAWN.gx;
         this.gy = SPAWN.gy;
@@ -97,12 +112,30 @@ export class Wing extends ExploreScene
         this.player.face(0, 0);
         if (data.focusExhibit) this.focusExhibit(data.focusExhibit);
 
-        EventBus.on('react:focus-exhibit', this.focusExhibit, this);
-        this.events.once('shutdown', () => EventBus.off('react:focus-exhibit', this.focusExhibit, this));
         this.syncing = true;
         this.onStore(store.get());
         this.syncing = false;
-        EventBus.emit('game:scene', 'Wing');
+    }
+
+    private addGallerySigns (total: number): void
+    {
+        if (total === 1) return;
+        const font = { fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#ffd38a', backgroundColor: '#121016', padding: { x: 6, y: 6 } };
+        this.add.text(630, 10, `Salle ${this.gallery + 1}/${total}`, font).setOrigin(1, 0);
+        const signs = [
+            { enabled: this.gallery > 0, id: 'gallery-previous', label: 'Salle précédente', x: 554, arrow: '<' },
+            { enabled: this.gallery + 1 < total, id: 'gallery-next', label: 'Salle suivante', x: 602, arrow: '>' }
+        ];
+        for (const { enabled, id, label, x, arrow } of signs)
+        {
+            if (!enabled) continue;
+            this.add.rectangle(x, 55, 44, 44, 0x121016).setStrokeStyle(1, 0xa87850);
+            this.add.text(x, 55, arrow, font).setOrigin(0.5);
+            this.addSpot({
+                place: { id, label, kind: 'door' }, promptX: x, promptY: 82,
+                distance: () => Infinity, reach: 0, hit: { x: x - 22, y: 33, w: 44, h: 44 }
+            });
+        }
     }
 
     /** Stand in front of an exhibit's case (deep links and guided tour stops). */
@@ -154,7 +187,7 @@ export class Wing extends ExploreScene
         const c = corner(0, GRID);
         this.neon.lineStyle(3, 0x78f2eb, 0.5).lineBetween(a.x, a.y - 1, b.x, b.y - 1).lineBetween(a.x, a.y - 1, c.x, c.y - 1);
         this.addAmbient({ targets: this.neon, alpha: 0.25, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        this.time.addEvent({ delay: 110, loop: true, callback: () => this.drawScreen() });
+        this.time.addEvent({ delay: 110, loop: true, callback: () => { if (!this.reduced) this.drawScreen(); } });
         this.drawScreen();
 
         // Dust motes in the lamp light.
@@ -196,10 +229,9 @@ export class Wing extends ExploreScene
         g.lineStyle(1, 0xffffff, 0.25).lineBetween(s0.x, s0.y, s1.x, s1.y);
     }
 
-    private buildCases (): void
+    private buildCases (exhibits: readonly Exhibit[]): void
     {
-        const exhibits = exhibitsInWing(catalogue, this.wing.id);
-        exhibits.slice(0, CASE_SLOTS.length).forEach((exhibit, i) => {
+        exhibits.forEach((exhibit, i) => {
             const slot = CASE_SLOTS[i];
             const bottom = corner(slot.gx + slot.w, slot.gy + slot.d);
             const depth = bottom.y;
@@ -245,8 +277,9 @@ export class Wing extends ExploreScene
 
     protected onStore (s: State): void
     {
+        const effectsChanged = this.reduced !== s.settings.reducedEffects;
         super.onStore(s);
-        if (!this.wing) return;
+        if (effectsChanged) this.drawScreen();
         for (const view of this.cases)
         {
             const restored = s.restored.includes(view.exhibit.id);
@@ -290,7 +323,7 @@ export class Wing extends ExploreScene
         }).setDepth(9500);
         burst.explode(28);
         this.time.delayedCall(1000, () => burst.destroy());
-        this.cameras.main.flash(160, 255, 241, 213, false);
+        this.rewardFeedback(160, 255, 241, 213);
     }
 
     protected playerScreen (): { x: number; y: number }
@@ -301,7 +334,7 @@ export class Wing extends ExploreScene
     private blocked (x: number, y: number): boolean
     {
         if (x < 0.3 || y < 0.3 || x > GRID - 0.3 || y > GRID - 0.3) return true;
-        const solid = [...CASE_SLOTS, TERMINAL, PROJECTOR, BENCH, ...PLANTS];
+        const solid = [...this.cases.map((view) => view.slot), TERMINAL, PROJECTOR, BENCH, ...PLANTS];
         return solid.some((f) => x > f.gx - 0.22 && x < f.gx + f.w + 0.22 && y > f.gy - 0.22 && y < f.gy + f.d + 0.22);
     }
 

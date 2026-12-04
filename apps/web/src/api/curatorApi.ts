@@ -20,7 +20,7 @@ export const INTEREST_TAGS: readonly string[] = (() => {
     return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr')).slice(0, 12).map(([t]) => t);
 })();
 
-const norm = (s: string): string => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const norm = (s: string): string => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
 
 function isRecord (v: unknown): v is Record<string, unknown>
 {
@@ -56,22 +56,24 @@ function explain (e: Exhibit, matches: string[], alreadyRestored: boolean): stri
 
 export async function recommend (tags: readonly string[], restored: readonly string[], exclude: readonly string[] = []): Promise<Recommendation | null>
 {
-    const allowed = tags.filter((t) => INTEREST_TAGS.includes(t)).slice(0, 5);
+    const desired = new Set(tags.map(norm));
+    const allowed = INTEREST_TAGS.filter((tag) => desired.has(norm(tag))).slice(0, 5);
+    const excluded = [...new Set(exclude.filter((id) => catalogue.byId.has(id)))];
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 4000);
+    const timer = setTimeout(() => controller.abort(), 4000);
     try
     {
         const res = await fetch('/api/curator', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tags: allowed, exclude }),
+            body: JSON.stringify({ tags: allowed, exclude: excluded }),
             credentials: 'same-origin',
             signal: controller.signal
         });
         if (!res.ok) throw new Error(String(res.status));
         const body: unknown = await res.json();
         if (isRecord(body) && typeof body.exhibitId === 'string' && catalogue.byId.has(body.exhibitId)
-            && typeof body.reason === 'string' && body.source === 'model')
+            && !excluded.includes(body.exhibitId) && typeof body.reason === 'string' && body.source === 'model')
         {
             return { exhibitId: body.exhibitId, reason: body.reason, source: 'model' };
         }
@@ -83,6 +85,6 @@ export async function recommend (tags: readonly string[], restored: readonly str
     }
     finally
     {
-        window.clearTimeout(timer);
+        clearTimeout(timer);
     }
 }

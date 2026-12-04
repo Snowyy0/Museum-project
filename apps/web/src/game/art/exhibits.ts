@@ -1,5 +1,4 @@
-import type { Scene } from 'phaser';
-import { makeTexture, rect, px, ellipse, line, greyCopy, type Ctx } from './canvas';
+import { rect, px, ellipse, line, type Ctx } from './canvas';
 
 // 24×24 original pixel illustrations, one per exhibit `art` key. Each has a faded grey twin for
 // unrestored memories: `art-<key>` and `art-<key>-grey`.
@@ -87,14 +86,31 @@ const ART: Record<string, (ctx: Ctx) => void> = {
     }
 };
 
-export const ART_KEYS = Object.keys(ART);
+const canvases = new Map<string, HTMLCanvasElement>();
+const urls = new Map<string, string>();
 
-export function makeExhibitArt (scene: Scene, key: string): void
+export function exhibitCanvas (art: string): HTMLCanvasElement
 {
-    const draw = ART[key];
-    makeTexture(scene, `art-${key}`, ART_SIZE, ART_SIZE, (ctx) => {
-        if (draw) draw(ctx);
-        else { rect(ctx, 6, 6, 12, 12, '#ffd38a'); rect(ctx, 9, 9, 6, 6, '#121016'); }
-    });
-    greyCopy(scene, `art-${key}`, `art-${key}-grey`);
+    const cached = canvases.get(art);
+    if (cached) return cached;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = ART_SIZE;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D unavailable');
+    const draw = Object.prototype.hasOwnProperty.call(ART, art) ? ART[art] : undefined;
+    if (draw) draw(ctx);
+    else { rect(ctx, 6, 6, 12, 12, '#ffd38a'); rect(ctx, 9, 9, 6, 6, '#121016'); }
+    canvases.set(art, canvas);
+    return canvas;
+}
+
+export function getArtUrl (art: string): string | undefined
+{
+    try
+    {
+        const url = urls.get(art) ?? exhibitCanvas(art).toDataURL();
+        urls.set(art, url);
+        return url;
+    }
+    catch { return undefined; }
 }

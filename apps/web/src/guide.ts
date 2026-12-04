@@ -47,7 +47,9 @@ export function guideAfterRestore (exhibitId: string): void
 {
     const s = store.get();
     if (s.restored.length === total) { sayGuide({ id: 'all-done', text: t('allDone', { total }) }, { once: true }); return; }
-    const wing = wingForYear(catalogue.byId.get(exhibitId)!.year)!;
+    const exhibit = catalogue.byId.get(exhibitId);
+    const wing = exhibit && wingForYear(exhibit.year);
+    if (!wing) return;
     const wingDone = exhibitsInWing(catalogue, wing.id).every((e) => s.restored.includes(e.id));
     if (wingDone)
     {

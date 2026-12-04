@@ -3,10 +3,10 @@ import { WINGS } from '@musea/shared';
 import { catalogue } from '@musea/shared/content';
 import { EventBus } from '../EventBus';
 import { makeCharacters } from '../art/characters';
-import { makeExhibitArt } from '../art/exhibits';
+import { exhibitCanvas } from '../art/exhibits';
 import { PROP_STEPS } from '../art/props';
 import { makeLobbyBackground, makeRoomBackground, makeRouletteBackground } from '../art/backgrounds';
-import { setArtUrls } from '../artCache';
+import { greyCopy } from '../art/canvas';
 
 /**
  * Generates every texture, one step per frame, and reports real progress to the coffee loader.
@@ -27,17 +27,21 @@ export class Boot extends Scene
         EventBus.emit('game:boot-progress', 0.02);
         try { await document.fonts.load('8px "Press Start 2P"'); }
         catch { /* falls back to monospace */ }
+        if (!this.sys.isActive()) return;
         EventBus.emit('game:boot-progress', 0.1);
 
         const arts = [...new Set(catalogue.exhibits.map((e) => e.art))];
         this.steps = [
             () => makeCharacters(this),
             ...PROP_STEPS.map((step) => () => step(this)),
-            ...arts.map((a) => () => makeExhibitArt(this, a)),
+            ...arts.map((art) => () => {
+                const key = 'art-' + art;
+                this.textures.addCanvas(key, exhibitCanvas(art));
+                greyCopy(this, key, key + '-grey');
+            }),
             () => makeLobbyBackground(this),
             ...WINGS.map((w) => () => makeRoomBackground(this, w)),
-            () => makeRouletteBackground(this),
-            () => setArtUrls(arts.map((a) => [a, this.textures.getBase64(`art-${a}`)]))
+            () => makeRouletteBackground(this)
         ];
         this.events.on('update', this.step, this);
     }
@@ -47,7 +51,14 @@ export class Boot extends Scene
         // Two steps per frame keeps the coffee animation smooth while staying fast.
         for (let i = 0; i < 2 && this.done < this.steps.length; i++)
         {
-            this.steps[this.done]();
+            try { this.steps[this.done](); }
+            catch (error)
+            {
+                this.events.off('update', this.step, this);
+                EventBus.emit('game:boot-error', error);
+                this.scene.stop();
+                return;
+            }
             this.done++;
         }
         EventBus.emit('game:boot-progress', 0.1 + 0.9 * (this.done / this.steps.length));

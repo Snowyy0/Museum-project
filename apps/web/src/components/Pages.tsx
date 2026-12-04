@@ -4,7 +4,8 @@ import { catalogue } from '@musea/shared/content';
 import { useStore, store } from '../state/store';
 import { navigate } from '../router';
 import { KeysHelp } from './KeysHelp';
-import { useArtUrl } from './PlaquePanel';
+import { getArtUrl } from '../game/art/exhibits';
+import { usesMockVisit } from '../api/visitApi';
 
 function Page ({ title, children }: { title: string; children: React.ReactNode })
 {
@@ -15,7 +16,7 @@ function Page ({ title, children }: { title: string; children: React.ReactNode }
 
 export function ListPage ()
 {
-    const { restored } = useStore();
+    const restored = useStore((s) => s.restored);
     const [wing, setWing] = useState('');
     const [year, setYear] = useState('');
     const wings = WINGS.filter((w) => wing === '' || w.id === wing);
@@ -54,7 +55,7 @@ export function ListPage ()
                         <h2 id={`aile-${w.id}`}>{w.from}–{w.to} · {w.title} <a className="btn btn--small" href={`/ailes/${w.id}`}>Entrer dans l’aile</a></h2>
                         <ul className="exhibit-list">
                             {items.map((e) => (
-                                <li key={e.id}>
+                                <li key={e.id} data-platform={`exhibit-${e.id}`}>
                                     <a href={exhibitPath(e.id)}>{e.title}</a>{' '}<span className="fiction-label">{FICTION_LABEL}</span>
                                     <span className="meta">{e.year} · {ROOM_LABELS[e.room]} · {restored.includes(e.id) ? 'restauré' : 'à restaurer'}</span>
                                     <span>{e.summary}</span>
@@ -73,11 +74,11 @@ export function ToursPage ({ onStart }: { onStart: (tourId: string) => void })
     return (
         <Page title="Visites guidées">
             {catalogue.tours.map((t) => (
-                <section key={t.id} className="panel">
+                <section key={t.id} className="panel" data-platform={`tour-${t.id}`}>
                     <h2>{t.title}</h2>
                     <p>{t.description}</p>
                     <ol>
-                        {t.stops.map((id) => { const e = catalogue.byId.get(id)!; return <li key={id}><a href={exhibitPath(id)}>{e.title}</a> ({e.year})</li>; })}
+                        {t.stops.map((id) => { const e = catalogue.byId.get(id); return e && <li key={id}><a href={exhibitPath(id)}>{e.title}</a> ({e.year})</li>; })}
                     </ol>
                     <button type="button" className="btn btn--primary" onClick={() => onStart(t.id)}>Commencer la visite</button>
                 </section>
@@ -86,12 +87,13 @@ export function ToursPage ({ onStart }: { onStart: (tourId: string) => void })
     );
 }
 
-function CardItem ({ exhibitId, rarity }: { exhibitId: string; rarity: string })
+function CardItem ({ exhibitId, rarity, index }: { exhibitId: string; rarity: string; index: number })
 {
-    const e = catalogue.byId.get(exhibitId)!;
-    const art = useArtUrl(e.art);
+    const e = catalogue.byId.get(exhibitId);
+    if (!e) return null;
+    const art = e.image ?? getArtUrl(e.art);
     return (
-        <li className={`card card--${rarity}`}>
+        <li className={`card card--${rarity}`} data-platform={`card-${exhibitId}-${index}`}>
             {art && <img src={art} alt="" width={96} height={96} />}
             <a href={exhibitPath(e.id)}>{e.title}</a>
             <span className="place-meta">{e.year} · carte {rarity === 'legendaire' ? 'légendaire' : rarity}</span>
@@ -101,17 +103,18 @@ function CardItem ({ exhibitId, rarity }: { exhibitId: string; rarity: string })
 
 export function CollectionsPage ()
 {
-    const { restored, cards } = useStore();
+    const restored = useStore((s) => s.restored).filter((id) => catalogue.byId.has(id));
+    const cards = useStore((s) => s.cards).filter((card) => catalogue.byId.has(card.exhibitId));
     return (
         <Page title="Collections">
             <h2>Souvenirs restaurés ({restored.length} sur {catalogue.exhibits.length})</h2>
             {restored.length === 0
                 ? <p>Aucun souvenir restauré pour l’instant. <a href="/ailes/2026-2035">Commencer par l’aile 2026–2035</a></p>
-                : <ul className="exhibit-list">{restored.map((id) => { const e = catalogue.byId.get(id)!; return <li key={id}><a href={exhibitPath(id)}>{e.title}</a><span className="meta">{e.year} · {ROOM_LABELS[e.room]}</span></li>; })}</ul>}
+                : <ul className="exhibit-list">{restored.map((id) => { const e = catalogue.byId.get(id); return e && <li key={id} data-platform={`exhibit-${id}`}><a href={exhibitPath(id)}>{e.title}</a><span className="meta">{e.year} · {ROOM_LABELS[e.room]}</span></li>; })}</ul>}
             <h2>Cartes de la Roulette du Temps ({cards.length})</h2>
             {cards.length === 0
                 ? <p>Pas encore de carte. <a href="/roulette">Aller au Salon des Probabilités</a></p>
-                : <ul className="cards">{cards.map((c) => <CardItem key={c.operationId} exhibitId={c.exhibitId} rarity={c.rarity} />)}</ul>}
+                : <ul className="cards">{cards.map((c, index) => <CardItem key={c.operationId} exhibitId={c.exhibitId} rarity={c.rarity} index={index} />)}</ul>}
         </Page>
     );
 }
@@ -125,7 +128,9 @@ export function AboutPage ()
             <h2>Commandes clavier</h2>
             <KeysHelp scene="explore" />
             <h2>Données et confidentialité</h2>
-            <p>Cette version de la visite ne dépose aucun cookie et n’écrit rien dans le stockage de ton navigateur : ta progression est oubliée quand tu fermes ou recharges la page. Toutes les ressources (code, police, illustrations) sont servies depuis ce site.</p>
+            <p>{usesMockVisit
+                ? 'Cette version garde ta progression en mémoire jusqu’au rechargement de la page. Elle ne dépose aucun cookie.'
+                : 'Si le service des visites est disponible, un cookie de session permet de retrouver ta progression. Dans la version autonome, la progression est oubliée au rechargement.'} Toutes les ressources sont servies depuis ce site.</p>
             <h2>Crédits</h2>
             <ul>
                 <li>Illustrations pixel, personnages et MUSEA : créations originales de l’équipe, générées par le code du jeu.</li>
@@ -150,7 +155,7 @@ export function NotFoundPage ()
 export function startTour (tourId: string): void
 {
     const tour = catalogue.tours.find((t) => t.id === tourId) ?? catalogue.tours[0];
-    if (!tour) return;
+    if (!tour || !catalogue.byId.has(tour.stops[0])) return;
     store.set({ tour: { id: tour.id, index: 0 } });
     navigate(exhibitPath(tour.stops[0]));
 }

@@ -18,12 +18,12 @@ export interface Place {
 export function lobbyPlaces (): Place[]
 {
     return [
+        { id: 'tour', kind: 'tour', command: 'start-tour', label: 'Commencer la visite', detail: 'Borne des visites guidées' },
         ...WINGS.map((w, i): Place => ({
             id: `door-${w.id}`, kind: 'door', href: `/ailes/${w.id}`,
             label: `Porte ${i + 1} · ${w.from}–${w.to}`, detail: w.title
         })),
         { id: 'musea', kind: 'guide', command: 'talk', label: 'Parler à MUSEA', detail: 'Le guide holographique' },
-        { id: 'tour', kind: 'tour', command: 'start-tour', label: 'Commencer la visite', detail: 'Borne des visites guidées' },
         { id: 'coffee', kind: 'coffee', command: 'coffee', label: 'Comptoir Litha', detail: 'Une pause café avec le conservateur' },
         { id: 'collections', kind: 'collections', href: '/collections', label: 'Vitrine des collections', detail: 'Souvenirs restaurés et cartes' },
         { id: 'roulette', kind: 'roulette', href: '/roulette', label: 'Salon des Probabilités', detail: 'La Roulette du Temps' }

@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// In-memory visit state. Nothing is written to cookies or browser storage (see R5's register):
-// a reload starts a fresh visit until R2's server-side visit API replaces this stand-in.
+// In-memory UI state. The optional visit API hydrates the server-owned snapshot.
 
 export type Rarity = 'commune' | 'rare' | 'legendaire';
 
@@ -22,8 +21,10 @@ export interface SpinResult {
 
 export interface Settings {
     reducedEffects: boolean;
+    reducedFlashes: boolean;
+    shakeStrength: number;
     highContrast: boolean;
-    textScale: 1 | 1.25 | 1.5;
+    textScale: 1 | 1.25 | 1.5 | 2;
     sound: boolean;
     guideEnabled: boolean;
 }
@@ -57,6 +58,9 @@ export interface State {
     tour: TourState | null;
     /** The place the player stands next to in the scene, for highlighting its HTML twin. */
     nearPlace: string | null;
+    sceneReady: boolean;
+    audienceConsent: boolean;
+    gallery: { wingId: string; index: number } | null;
     /** Year selected at the wing terminal, or null for every year. */
     yearFilter: number | null;
     announcement: { text: string; seq: number };
@@ -73,10 +77,13 @@ let state: State = {
     balance: 0,
     cards: [],
     spins: {},
-    settings: { reducedEffects: prefersReduced, highContrast: prefersContrast, textScale: 1, sound: false, guideEnabled: true },
+    settings: { reducedEffects: prefersReduced, reducedFlashes: prefersReduced, shakeStrength: 0, highContrast: prefersContrast, textScale: 1, sound: false, guideEnabled: true },
     guide: { message: null, seen: [] },
     tour: null,
     nearPlace: null,
+    sceneReady: false,
+    audienceConsent: false,
+    gallery: null,
     yearFilter: null,
     announcement: { text: '', seq: 0 },
     visitedWings: [],
@@ -102,9 +109,10 @@ export const store = {
     nextSeq: (): number => ++seq
 };
 
-export function useStore (): State
+export function useStore<T> (select: (state: State) => T): T
 {
-    return useSyncExternalStore(store.subscribe, store.get, store.get);
+    const snapshot = (): T => select(store.get());
+    return useSyncExternalStore(store.subscribe, snapshot, snapshot);
 }
 
 export function updateSettings (patch: Partial<Settings>): void

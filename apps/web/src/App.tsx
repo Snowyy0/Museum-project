@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { getWing, wingForYear, type WingId } from '@musea/shared';
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { exhibitsInWing, getWing, wingForYear, type WingId } from '@musea/shared';
 import { catalogue } from '@musea/shared/content';
-import { PhaserGame } from './PhaserGame';
+import { StageBoundary } from './game/StageBoundary';
+import { galleryCount, galleryOf } from './game/galleryLayout';
 import type { SceneTarget } from './game/main';
-import { EventBus } from './game/EventBus';
-import type { GameCommand } from './game/scenes/ExploreScene';
+import { EventBus, type GameCommand } from './game/EventBus';
 import { parseRoute, usePathname, navigate } from './router';
 import { useStore, store, announce, updateSettings, silenceGuide, dismissGuide, type GuideAction, type SpinResult } from './state/store';
-import { lobbyPlaces, wingPlaces, roulettePlaces, type Place, type PlaceCommand } from './places';
+import { lobbyPlaces, wingPlaces, roulettePlaces, type PlaceCommand } from './places';
 import { guideWelcome, guideWingEnter, guideTalk, guideNoToken, t } from './guide';
-import { spinWheel, newOperationId, VisitError } from './api/visitApi';
+import { fetchVisit, spinWheel, newOperationId, VisitError } from './api/visitApi';
 import { sfx } from './sfx';
 import { Header } from './components/Header';
 import { GuidePanel, MemoryMeter, TourBar } from './components/Overlays';
@@ -22,41 +22,64 @@ import { CuratorPanel } from './components/Curator';
 import { RoulettePanel } from './components/RoulettePanel';
 import { ListPage, ToursPage, CollectionsPage, AboutPage, NotFoundPage, startTour } from './components/Pages';
 
+const PhaserGame = lazy(() => import('./PhaserGame'));
+
 interface SpinState { spinning: boolean; result: SpinResult | null; error: string | null }
 
 export default function App ()
 {
     const pathname = usePathname();
     const route = parseRoute(pathname);
-    const state = useStore();
+    const settings = useStore((s) => s.settings);
+    const gallery = useStore((s) => s.gallery);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [coffeeOpen, setCoffeeOpen] = useState(false);
     const [spin, setSpin] = useState<SpinState>({ spinning: false, result: null, error: null });
     const spinningRef = useRef(false);
-    const pendingOp = useRef<string | null>(null);
-    // Remember where we came from so the lobby places the visitor in front of that door.
-    const paths = useRef({ current: pathname, previous: '' });
-    if (paths.current.current !== pathname) paths.current = { current: pathname, previous: paths.current.current };
-    const fromPath = paths.current.previous || undefined;
+    const pendingOp = useRef<{ id: string; boostWing: string | null } | null>(null);
+    const [paths, setPaths] = useState({ current: pathname, previous: '', plaqueReturn: '/expositions' });
+    if (paths.current !== pathname)
+    {
+        const plaqueReturn = route.name === 'exhibit' && parseRoute(paths.current).name !== 'exhibit'
+            ? paths.current : paths.plaqueReturn;
+        setPaths({ current: pathname, previous: paths.current, plaqueReturn });
+    }
+    const fromPath = paths.previous || undefined;
+    const returnRoute = parseRoute(paths.plaqueReturn);
 
     const exhibit = route.name === 'exhibit' ? catalogue.byId.get(route.id) : undefined;
-    const wingId: WingId | null = route.name === 'wing' ? route.wingId : exhibit ? (wingForYear(exhibit.year)!.id as WingId) : null;
-    const target: SceneTarget | null =
-        route.name === 'lobby' ? { key: 'Lobby', from: fromPath }
-        : wingId ? { key: 'Wing', wingId, focusExhibit: exhibit?.id }
-        : route.name === 'roulette' ? { key: 'Roulette' }
-        : null;
+    const exhibitWing = exhibit ? wingForYear(exhibit.year)?.id : undefined;
+    const wingId: WingId | null = route.name === 'wing' ? route.wingId
+        : exhibit && returnRoute.name === 'wing' && returnRoute.wingId === exhibitWing ? returnRoute.wingId : null;
+    const inWing = useMemo(() => wingId ? exhibitsInWing(catalogue, wingId) : [], [wingId]);
+    const roomCount = galleryCount(inWing.length);
+    const room = exhibit && wingId ? galleryOf(inWing.findIndex((item) => item.id === exhibit.id))
+        : gallery && gallery.wingId === wingId ? gallery.index : 0;
+    const focusExhibit = exhibit?.id;
+    const routeName = route.name;
+    const target = useMemo<SceneTarget | null>(() =>
+        routeName === 'lobby' ? { key: 'Lobby', from: fromPath }
+        : wingId ? { key: 'Wing', wingId, gallery: room, focusExhibit }
+        : routeName === 'roulette' ? { key: 'Roulette' } : null,
+    [routeName, fromPath, wingId, room, focusExhibit]);
+    const [hasEnteredStage, setHasEnteredStage] = useState(target !== null);
+    if (target && !hasEnteredStage) setHasEnteredStage(true);
     const sceneKind = target?.key ?? null;
-    const places: Place[] = sceneKind === 'Lobby' ? lobbyPlaces() : sceneKind === 'Wing' ? wingPlaces(wingId!) : sceneKind === 'Roulette' ? roulettePlaces() : [];
+    const places = useMemo(() => sceneKind === 'Lobby' ? lobbyPlaces()
+        : sceneKind === 'Wing' && wingId ? wingPlaces(wingId)
+        : sceneKind === 'Roulette' ? roulettePlaces() : [], [sceneKind, wingId]);
+
+    useEffect(() => { void fetchVisit(); }, []);
 
     // Settings → document attributes.
     useEffect(() => {
         const root = document.documentElement;
-        root.dataset.effects = state.settings.reducedEffects ? 'reduced' : 'full';
-        root.dataset.contrast = state.settings.highContrast ? 'high' : 'normal';
-        root.style.setProperty('--text-scale', String(state.settings.textScale));
-    }, [state.settings]);
+        root.dataset.effects = settings.reducedEffects ? 'reduced' : 'full';
+        root.dataset.contrast = settings.highContrast ? 'high' : 'normal';
+        root.style.setProperty('--text-scale', String(settings.textScale));
+        root.dataset.textSize = settings.textScale >= 1.5 ? 'large' : 'normal';
+    }, [settings]);
 
     // Context for MUSEA when the visitor changes place.
     useEffect(() => {
@@ -67,7 +90,6 @@ export default function App ()
             store.set((s) => ({ yearFilter: null, visitedWings: s.visitedWings.includes(wingId) ? s.visitedWings : [...s.visitedWings, wingId] }));
             guideWingEnter(wingId);
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [sceneKind, wingId]);
 
     useEffect(() => {
@@ -80,37 +102,40 @@ export default function App ()
 
     const doSpin = useCallback(async (): Promise<void> => {
         if (spinningRef.current) return;
+        spinningRef.current = true;
+        await fetchVisit();
         if (store.get().balance < 1 && !pendingOp.current)
         {
             sfx.error();
             setSpin({ spinning: false, result: null, error: 'Il te faut un jeton Mémoire pour lancer la roue.' });
             guideNoToken();
+            spinningRef.current = false;
             return;
         }
-        const op = pendingOp.current ?? newOperationId();
-        pendingOp.current = op;
-        spinningRef.current = true;
+        const operation = pendingOp.current ?? { id: newOperationId(), boostWing: store.get().boostWing };
+        pendingOp.current = operation;
         setSpin({ spinning: true, result: null, error: null });
         announce('La roue tourne…');
         try
         {
-            const result = await spinWheel(op, store.get().boostWing);
+            const result = await spinWheel(operation.id, operation.boostWing);
             await new Promise<void>((resolve) => {
                 const timer = window.setTimeout(done, 7000);
                 function done (id?: string): void
                 {
-                    if (id !== undefined && id !== op) return;
+                    if (id !== undefined && id !== operation.id) return;
                     window.clearTimeout(timer);
-                    EventBus.off('game:spin-done', done);
+                    unsubscribe();
                     resolve();
                 }
-                EventBus.on('game:spin-done', done);
-                EventBus.emit('react:spin', result);
+                const unsubscribe = EventBus.on('game:spin-done', done);
+                if (store.get().sceneReady) EventBus.emit('react:spin', result);
+                else done();
             });
             pendingOp.current = null;
             setSpin({ spinning: false, result, error: null });
-            const ex = catalogue.byId.get(result.exhibitId)!;
-            announce(`Carte ${result.rarity === 'legendaire' ? 'légendaire' : result.rarity} : ${ex.title}, ${ex.year}. Il te reste ${result.balance} jeton(s).`);
+            const ex = catalogue.byId.get(result.exhibitId);
+            announce(`Carte ${result.rarity === 'legendaire' ? 'légendaire' : result.rarity} : ${ex ? ex.title + ', ' + ex.year : 'souvenir indisponible'}. Il te reste ${store.get().balance} jeton(s).`);
         }
         catch (error)
         {
@@ -135,9 +160,13 @@ export default function App ()
                 break;
             }
             case 'spin': void doSpin(); break;
+            case 'gallery-previous':
+            case 'gallery-next':
+                if (wingId) store.set({ gallery: { wingId, index: Math.max(0, Math.min(roomCount - 1, room + (cmd === 'gallery-next' ? 1 : -1))) } });
+                break;
             case 'all-years': store.set({ yearFilter: null }); announce('Toutes les années de l’aile.'); break;
         }
-    }, [wingId, doSpin]);
+    }, [wingId, room, roomCount, doSpin]);
 
     const activate = useCallback((id: string): void => {
         const place = places.find((p) => p.id === id);
@@ -173,16 +202,16 @@ export default function App ()
     }, []);
 
     // Phaser → React events, always calling the latest handlers.
-    const handlers = useRef({ activate, onCommand });
-    handlers.current = { activate, onCommand };
+    const onInteract = useEffectEvent((id: string) => {
+        if (id === 'gallery-previous' || id === 'gallery-next') runCommand(id);
+        else activate(id);
+    });
+    const onGameCommand = useEffectEvent(onCommand);
     useEffect(() => {
-        const onInteract = (id: string): void => handlers.current.activate(id);
-        const onCmd = (c: GameCommand): void => handlers.current.onCommand(c);
-        const onNear = (id: string | null): void => store.set({ nearPlace: id });
-        EventBus.on('game:interact', onInteract);
-        EventBus.on('game:command', onCmd);
-        EventBus.on('game:near', onNear);
-        return () => { EventBus.off('game:interact', onInteract); EventBus.off('game:command', onCmd); EventBus.off('game:near', onNear); };
+        const offInteract = EventBus.on('game:interact', (id) => onInteract(id));
+        const offCommand = EventBus.on('game:command', (command) => onGameCommand(command));
+        const offNear = EventBus.on('game:near', (id) => store.set({ nearPlace: id }));
+        return () => { offInteract(); offCommand(); offNear(); };
     }, []);
 
     const onGuideAction = (a: GuideAction): void => { if (a.href) navigate(a.href); else if (a.command) runCommand(a.command); };
@@ -191,35 +220,31 @@ export default function App ()
     const description = sceneKind === 'Lobby'
         ? 'Hall du musée : quatre portes, le guide MUSEA, le comptoir Litha et le Salon des Probabilités.'
         : sceneKind === 'Roulette' ? 'Salon des Probabilités : la Roulette du Temps.'
-        : wing ? `Aile ${wing.from}–${wing.to}, ${wing.title} : trois vitrines, le terminal des années et la sortie vers le hall.` : 'Scène du musée';
+        : wing ? `Aile ${wing.from}–${wing.to}, ${wing.title} : ${inWing.length} ${inWing.length === 1 ? 'vitrine' : 'vitrines'}, le terminal des années et la sortie vers le hall.` : 'Scène du musée';
 
     let page: React.ReactNode = null;
     if (!target)
     {
-        if (route.name === 'list') page = <ListPage />;
-        else if (route.name === 'tours') page = <ToursPage onStart={startTour} />;
-        else if (route.name === 'collections') page = <CollectionsPage />;
-        else if (route.name === 'about') page = <AboutPage />;
+        const pageName = exhibit ? returnRoute.name : route.name;
+        if (pageName === 'tours') page = <ToursPage onStart={startTour} />;
+        else if (pageName === 'collections') page = <CollectionsPage />;
+        else if (pageName === 'about') page = <AboutPage />;
+        else if (pageName === 'list' || exhibit) page = <ListPage />;
         else page = <NotFoundPage />;
     }
 
-    const live = state.announcement.text + (state.announcement.seq % 2 ? ' ' : '');
+    const closePlaque = (): void => {
+        if (wingId) store.set({ gallery: { wingId, index: room } });
+        navigate(paths.plaqueReturn);
+    };
 
     return (
         <>
-            <a className="skip-link" href="#lieu">Aller aux commandes du lieu</a>
+            <a className="skip-link" href={target ? "#lieu" : "#contenu"}>Aller aux commandes du lieu</a>
             <Header route={route} onSettings={() => setSettingsOpen(true)} />
-            <main id="contenu">
+            <main id="contenu" tabIndex={-1}>
                 <div className="stage-wrap" hidden={!target}>
-                    <div className="stage-frame">
-                        <div className="stage">
-                            <PhaserGame target={target} visible={!!target} description={description} />
-                        </div>
-                        <TourBar />
-                        <GuidePanel onAction={onGuideAction} />
-                        <MemoryMeter />
-                    </div>
-                    <div className="below">
+                    {target && <div className="below">
                         {sceneKind === 'Roulette'
                             ? <RoulettePanel onSpin={() => void doSpin()} spinning={spin.spinning} result={spin.result} error={spin.error} />
                             : <PlacesPanel
@@ -228,25 +253,46 @@ export default function App ()
                                 intro={wing ? wing.question : 'Quatre portes ouvrent sur quatre décennies. Choisis une porte, parle à MUSEA ou commence la visite guidée.'}
                                 places={places}
                                 wingId={wingId ?? undefined}
+                                gallery={room}
+                                galleryCount={roomCount}
+                                onGallery={(direction) => runCommand(direction === -1 ? 'gallery-previous' : 'gallery-next')}
                                 onCommand={(p) => p.command && runCommand(p.command)}
                             />}
-                        <section className="panel" aria-labelledby="keys-title">
+                        <section className="panel" data-platform="keyboard-help" aria-labelledby="keys-title">
                             <h2 id="keys-title">Commandes</h2>
                             <p id="keys-summary">Clique dans la scène ou atteins-la avec Tab. Flèches ou ZQSD pour marcher, E pour interagir, Échap pour la pause. Tout est aussi faisable avec les boutons de cette page.</p>
                             <KeysHelp scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} />
                         </section>
+                    </div>}
+                    <div className="stage-frame">
+                        <div className="stage">
+                            {hasEnteredStage && <StageBoundary>
+                                <Suspense fallback={<p className="stage__message" role="status">Préparation de la scène…</p>}>
+                                    <PhaserGame target={target} description={description} />
+                                </Suspense>
+                            </StageBoundary>}
+                        </div>
+                        <TourBar />
+                        <GuidePanel onAction={onGuideAction} />
+                        <MemoryMeter />
                     </div>
                 </div>
                 {page}
-                {route.name === 'exhibit' && exhibit && <PlaquePanel key={exhibit.id} exhibit={exhibit} onClose={() => navigate(`/ailes/${wingId}`)} />}
+                {route.name === 'exhibit' && exhibit && <PlaquePanel key={exhibit.id} exhibit={exhibit} onClose={closePlaque} />}
             </main>
             {settingsOpen && <SettingsDialog scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} onClose={() => setSettingsOpen(false)} onHall={() => { setSettingsOpen(false); navigate('/'); }} />}
             {helpOpen && <Modal title="Commandes clavier" onClose={() => setHelpOpen(false)}><KeysHelp scene={sceneKind === 'Roulette' ? 'roulette' : 'explore'} /></Modal>}
             {coffeeOpen && <Modal title="Pause café avec le conservateur" onClose={() => setCoffeeOpen(false)}>
-                <p style={{ margin: 0 }}>Choisis ce qui t’intéresse : le conservateur te propose un souvenir à restaurer et t’explique pourquoi.</p>
+                <p className="flush">Choisis ce qui t’intéresse : le conservateur te propose un souvenir à restaurer et t’explique pourquoi.</p>
                 <CuratorPanel headingLevel="h3" />
             </Modal>}
-            <p className="sr-only" role="status" aria-live="polite">{live}</p>
+            <Announcements />
         </>
     );
+}
+
+function Announcements ()
+{
+    const announcement = useStore((s) => s.announcement);
+    return <p className="sr-only" role="status">{announcement.text}{announcement.seq % 2 ? ' ' : ''}</p>;
 }

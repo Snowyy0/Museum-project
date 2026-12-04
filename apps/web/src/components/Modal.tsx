@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 interface Props {
     title: string;
@@ -13,19 +13,21 @@ interface Props {
 export function Modal ({ title, onClose, children, closeLabel = 'Fermer', className = '', headingLevel = 'h2' }: Props)
 {
     const ref = useRef<HTMLDialogElement>(null);
-    const onCloseRef = useRef(onClose);
-    onCloseRef.current = onClose;
-    const id = useRef(`dlg-${Math.random().toString(36).slice(2)}`).current;
+    const id = useId();
+    const downOnBackdrop = useRef(false);
 
     useEffect(() => {
-        const dialog = ref.current!;
+        const dialog = ref.current;
+        if (!dialog) return;
         const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         if (!dialog.open) dialog.showModal();
         dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
         return () => {
             if (dialog.open) dialog.close();
             const target = opener && opener.isConnected && opener !== document.body ? opener : document.getElementById('game-container');
-            window.setTimeout(() => target?.focus(), 0);
+            window.setTimeout(() => {
+                if (!document.querySelector('dialog[open]')) target?.focus();
+            }, 0);
         };
     }, []);
 
@@ -35,12 +37,17 @@ export function Modal ({ title, onClose, children, closeLabel = 'Fermer', classN
             ref={ref}
             className={`modal modal--enter ${className}`}
             aria-labelledby={id}
-            onCancel={(e) => { e.preventDefault(); onCloseRef.current(); }}
+            onPointerDown={(e) => { downOnBackdrop.current = e.target === e.currentTarget; }}
+            onPointerUp={(e) => {
+                if (downOnBackdrop.current && e.target === e.currentTarget) onClose();
+                downOnBackdrop.current = false;
+            }}
+            onCancel={(e) => { e.preventDefault(); onClose(); }}
         >
             <div className="modal__inner">
                 <div className="modal__head">
                     <Heading id={id} tabIndex={-1} data-autofocus>{title}</Heading>
-                    <button type="button" className="btn btn--small" onClick={() => onCloseRef.current()}>{closeLabel}</button>
+                    <button type="button" className="btn btn--small" onClick={onClose}>{closeLabel}</button>
                 </div>
                 {children}
             </div>

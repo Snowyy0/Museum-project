@@ -1,10 +1,10 @@
-import { Scene, Input, Math as PMath, type GameObjects, type Tweens, type Types } from 'phaser';
+import { Input, Math as PMath, type GameObjects } from 'phaser';
 import { EventBus } from '../EventBus';
 import { Player } from '../objects/Player';
-import { store, type State } from '../../state/store';
+import { type State } from '../../state/store';
 import type { Place } from '../../places';
 
-export type GameCommand = 'menu' | 'list' | 'guide-toggle' | 'sound-toggle' | 'hall' | 'help';
+import { MuseumScene } from './MuseumScene';
 
 export interface PlaceSpot {
     place: Place;
@@ -24,7 +24,7 @@ const SPEED = 72;
  * Shared behaviour for walkable scenes: keyboard and pointer movement, nearest interactable,
  * the floating key prompt, ambient effects that obey « Réduire les effets », and scene exits.
  */
-export abstract class ExploreScene extends Scene
+export abstract class ExploreScene extends MuseumScene
 {
     protected player!: Player;
     protected spots = new Map<string, PlaceSpot>();
@@ -33,11 +33,9 @@ export abstract class ExploreScene extends Scene
     private prompt!: GameObjects.Container;
     private promptLabel!: GameObjects.Text;
     private walkTarget: { x: number; y: number } | null = null;
-    private ambient: Tweens.Tween[] = [];
-    private emitters: GameObjects.Particles.ParticleEmitter[] = [];
-    private leaving = false;
-    private unsubscribe: (() => void) | null = null;
-    protected reduced = store.get().settings.reducedEffects;
+    private hover!: GameObjects.Text;
+    private destination!: GameObjects.Ellipse;
+    private hovered: PlaceSpot | undefined;
 
     /** Move the player along a normalised screen direction. Returns the distance actually moved. */
     protected abstract moveBy (sx: number, sy: number, dist: number): number;
@@ -45,22 +43,27 @@ export abstract class ExploreScene extends Scene
 
     protected setupExplore (): void
     {
-        this.leaving = false;
+        this.setupScene();
         this.spots.clear();
-        this.ambient = [];
-        this.emitters = [];
         this.nearId = null;
         this.walkTarget = null;
-        this.reduced = store.get().settings.reducedEffects;
+        this.hovered = undefined;
 
         const kb = this.input.keyboard!;
         this.keys = kb.addKeys({
             up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT',
-            w: 'W', z: 'Z', a: 'A', q: 'Q', s: 'S', d: 'D', shift: 'SHIFT', space: 'SPACE'
-        }, true) as Record<string, Input.Keyboard.Key>;
-        kb.on('keydown', this.onKey, this);
+            w: 'W', z: 'Z', a: 'A', q: 'Q', s: 'S', d: 'D', shift: 'SHIFT'
+        }, false) as Record<string, Input.Keyboard.Key>;
 
         this.input.on('pointerdown', this.onPointer, this);
+        this.input.on('pointermove', this.onHover, this);
+        this.input.on('gameout', this.clearHover, this);
+        this.hover = this.add.text(0, 0, '', {
+            fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#78f2eb',
+            backgroundColor: '#121016', padding: { x: 5, y: 4 }, wordWrap: { width: 250 }
+        }).setOrigin(0.5, 1).setDepth(10001).setVisible(false);
+        this.destination = this.add.ellipse(0, 0, 16, 8)
+            .setStrokeStyle(1, 0x78f2eb).setDepth(10).setVisible(false);
 
         const key = this.add.image(0, 0, 'keycap');
         const letter = this.add.text(0, -1, 'E', { fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#78f2eb' }).setOrigin(0.5);
@@ -70,14 +73,13 @@ export abstract class ExploreScene extends Scene
         this.prompt = this.add.container(0, 0, [this.promptLabel, key, letter]).setDepth(10000).setVisible(false);
         this.addAmbient({ targets: [key, letter], y: '-=2', duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-        this.unsubscribe = store.subscribe(() => this.onStore(store.get()));
         this.events.once('shutdown', () => {
-            this.unsubscribe?.();
-            this.input.keyboard?.off('keydown', this.onKey, this);
             this.input.off('pointerdown', this.onPointer, this);
+            this.input.off('pointermove', this.onHover, this);
+            this.input.off('gameout', this.clearHover, this);
+            if (this.game.canvas) this.game.canvas.style.cursor = '';
             EventBus.emit('game:near', null);
         });
-        this.cameras.main.fadeIn(this.reduced ? 0 : 280, 11, 7, 9);
     }
 
     protected addSpot (spot: PlaceSpot): void
@@ -85,50 +87,20 @@ export abstract class ExploreScene extends Scene
         this.spots.set(spot.place.id, spot);
     }
 
-    /** A looping decorative tween that pauses (and resets) when effects are reduced. */
-    protected addAmbient (config: Types.Tweens.TweenBuilderConfig): Tweens.Tween
+    protected onStore (state: State): void
     {
-        const tween = this.tweens.add(config);
-        this.ambient.push(tween);
-        if (this.reduced) { tween.pause(); tween.seek(0); }
-        return tween;
-    }
-
-    protected addEmitter (emitter: GameObjects.Particles.ParticleEmitter): GameObjects.Particles.ParticleEmitter
-    {
-        this.emitters.push(emitter);
-        if (this.reduced) emitter.stop();
-        return emitter;
-    }
-
-    protected onStore (s: State): void
-    {
-        if (s.settings.reducedEffects !== this.reduced)
+        const changed = this.reduced !== state.settings.reducedEffects;
+        super.onStore(state);
+        if (changed && this.reduced)
         {
-            this.reduced = s.settings.reducedEffects;
-            for (const t of this.ambient)
-            {
-                if (this.reduced) { t.seek(0); t.pause(); }
-                else t.resume();
-            }
-            for (const e of this.emitters)
-            {
-                if (this.reduced) { e.stop(); e.killAll(); }
-                else e.start();
-            }
+            this.tweens.killTweensOf(this.destination);
+            this.destination.setVisible(false);
         }
     }
 
-    private onKey (e: KeyboardEvent): void
+    protected onOtherKey (event: KeyboardEvent): void
     {
-        if (this.leaving) return;
-        const k = e.key.toLowerCase();
-        if ((k === 'e' || k === 'enter' || k === ' ') && !e.repeat) { this.interact(); return; }
-        if (e.repeat) return;
-        const commands: Record<string, GameCommand> = { escape: 'menu', p: 'menu', l: 'list', g: 'guide-toggle', m: 'sound-toggle', h: 'hall', k: 'help', '?': 'help' };
-        const cmd = commands[k];
-        if (cmd) { e.preventDefault(); EventBus.emit('game:command', cmd); return; }
-        const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+        const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
         if (digit) this.onDigit(Number(digit[1]));
     }
 
@@ -144,20 +116,54 @@ export abstract class ExploreScene extends Scene
     private onPointer (pointer: Input.Pointer): void
     {
         if (this.leaving) return;
-        for (const spot of this.spots.values())
+        const spot = this.spotAt(pointer);
+        if (spot)
         {
-            const h = spot.hit;
-            if (pointer.worldX >= h.x && pointer.worldX <= h.x + h.w && pointer.worldY >= h.y && pointer.worldY <= h.y + h.h)
-            {
-                this.interact(spot.place.id);
-                return;
-            }
+            this.walkTarget = null;
+            this.interact(spot.place.id);
+            return;
         }
-        this.walkTarget = { x: pointer.worldX, y: pointer.worldY };
+        const { worldX: x, worldY: y } = pointer;
+        this.walkTarget = { x, y };
+        if (this.reduced) return;
+        this.tweens.killTweensOf(this.destination);
+        this.destination.setPosition(x, y).setScale(0.7).setAlpha(1).setVisible(true);
+        this.tweens.add({
+            targets: this.destination, scale: 1.5, alpha: 0, duration: 350, ease: 'Quad.easeOut',
+            onComplete: () => { this.destination.setVisible(false); }
+        });
+    }
+
+    private spotAt (pointer: Input.Pointer): PlaceSpot | undefined
+    {
+        return [...this.spots.values()].reverse().find(({ hit: h }) =>
+            pointer.worldX >= h.x && pointer.worldX <= h.x + h.w && pointer.worldY >= h.y && pointer.worldY <= h.y + h.h);
+    }
+
+    private clearHover (): void
+    {
+        if (!this.hovered) return;
+        this.hovered = undefined;
+        this.hover.setVisible(false);
+        this.game.canvas.style.cursor = '';
+    }
+
+    private onHover (pointer: Input.Pointer): void
+    {
+        if (this.leaving) return;
+        const spot = this.spotAt(pointer);
+        if (spot === this.hovered) return;
+        if (!spot) { this.clearHover(); return; }
+        this.hovered = spot;
+        this.game.canvas.style.cursor = 'pointer';
+        this.hover.setText(spot.place.label).setVisible(true);
+        const half = this.hover.width / 2 + 2;
+        this.hover.setPosition(PMath.Clamp(spot.promptX, half, 640 - half), Math.max(spot.promptY - 12, this.hover.height + 2));
     }
 
     protected inputDirection (): { x: number; y: number }
     {
+        if (document.activeElement !== this.game.canvas.parentElement) return { x: 0, y: 0 };
         const k = this.keys;
         let x = 0;
         let y = 0;
@@ -220,16 +226,6 @@ export abstract class ExploreScene extends Scene
             this.promptLabel.x = PMath.Clamp(best.promptX, half + 2, 640 - half - 2) - best.promptX;
         }
         else this.prompt.setVisible(false);
-    }
-
-    /** Fade out, then let the caller start the next scene. */
-    leave (then: () => void): void
-    {
-        if (this.leaving) return;
-        this.leaving = true;
-        if (this.reduced) { then(); return; }
-        this.cameras.main.once('camerafadeoutcomplete', then);
-        this.cameras.main.fadeOut(220, 11, 7, 9);
     }
 
     /** Lamp flicker: small random alpha changes, still under reduced effects. */

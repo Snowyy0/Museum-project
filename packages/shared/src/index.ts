@@ -121,7 +121,7 @@ export function parseExhibit (value: unknown, index = 0): Exhibit
         throw new ContentError(`${id}: année hors de ${FIRST_YEAR}–${LAST_YEAR}`);
     }
     const image = str(value, 'image', id, true);
-    if (image !== undefined && !image.startsWith('/')) throw new ContentError(`${id}: l’image doit être un chemin local`);
+    if (image !== undefined && (!image.startsWith('/') || image.startsWith('//') || image.includes('\\'))) throw new ContentError(`${id}: l’image doit être un chemin local`);
     const tags = value.tags;
     if (!Array.isArray(tags) || tags.length === 0 || !tags.every((t) => typeof t === 'string' && t !== ''))
     {

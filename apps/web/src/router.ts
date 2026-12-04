@@ -16,7 +16,9 @@ export function parseRoute (pathname: string): Route
 {
     const path = pathname.replace(/\/+$/, '') || '/';
     if (path === '/') return { name: 'lobby' };
-    const parts = path.split('/').filter(Boolean).map((p) => decodeURIComponent(p));
+    let parts: string[];
+    try { parts = path.split('/').filter(Boolean).map(decodeURIComponent); }
+    catch { return { name: 'notfound' }; }
     if (parts[0] === 'ailes' && parts.length === 2 && isWingId(parts[1])) return { name: 'wing', wingId: parts[1] };
     if (parts[0] === 'objets' && parts.length === 2) return { name: 'exhibit', id: parts[1] };
     if (parts.length === 1)
@@ -34,7 +36,7 @@ export function parseRoute (pathname: string): Route
 }
 
 const listeners = new Set<() => void>();
-let current = location.pathname;
+let current = typeof location === 'undefined' ? '/' : location.pathname;
 
 function emit (): void
 {
@@ -42,7 +44,7 @@ function emit (): void
     listeners.forEach((l) => l());
 }
 
-window.addEventListener('popstate', emit);
+if (typeof window !== 'undefined') window.addEventListener('popstate', emit);
 
 export function navigate (path: string, opts: { replace?: boolean } = {}): void
 {
@@ -66,7 +68,7 @@ export function interceptLinks (root: HTMLElement): () => void
     const onClick = (e: MouseEvent): void => {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         const a = (e.target as Element).closest('a');
-        if (!a || a.target || a.hasAttribute('download') || a.origin !== location.origin || a.dataset.external !== undefined) return;
+        if (!a || a.target || a.hash || a.hasAttribute('download') || a.origin !== location.origin || a.dataset.external !== undefined) return;
         e.preventDefault();
         navigate(a.pathname + a.search);
     };

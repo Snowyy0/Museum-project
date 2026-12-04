@@ -10,12 +10,17 @@ interface Props {
     places: Place[];
     onCommand: (place: Place) => void;
     wingId?: WingId;
+    gallery: number;
+    galleryCount: number;
+    onGallery: (direction: -1 | 1) => void;
 }
 
 /** HTML twin of the scene: every door, case, terminal and guide as an ordinary link or button. */
-export function PlacesPanel ({ title, intro, places, onCommand, wingId }: Props)
+export function PlacesPanel ({ title, intro, places, onCommand, wingId, gallery, galleryCount, onGallery }: Props)
 {
-    const { nearPlace, restored, yearFilter } = useStore();
+    const nearPlace = useStore((s) => s.nearPlace);
+    const restored = useStore((s) => s.restored);
+    const yearFilter = useStore((s) => s.yearFilter);
     const wing = wingId ? getWing(wingId) : null;
     const inWing = wingId ? exhibitsInWing(catalogue, wingId) : [];
     const visible = places.filter((p) => {
@@ -34,8 +39,8 @@ export function PlacesPanel ({ title, intro, places, onCommand, wingId }: Props)
     };
 
     return (
-        <section className="panel" id="lieu" aria-labelledby="lieu-titre">
-            <h1 id="lieu-titre">{title}</h1>
+        <section className="panel" id="lieu" tabIndex={-1} aria-labelledby="lieu-titre">
+            <h1 id="lieu-titre" data-platform="place-sign">{title}</h1>
             {intro && <p>{intro}</p>}
             {wing && (
                 <div className="wing-tools">
@@ -48,13 +53,20 @@ export function PlacesPanel ({ title, intro, places, onCommand, wingId }: Props)
                         <small id="year-help">{yearFilter === null ? `${inWing.length} vitrine(s) dans l’aile` : `${caseCount} vitrine(s) pour ${yearFilter}`}</small>
                     </div>
                     {yearFilter !== null && caseCount === 0 && (
-                        <p role="note" style={{ margin: 0 }}>
+                        <p role="note" className="flush">
                             Aucun souvenir pour cette année.{' '}
                             <button type="button" className="btn btn--small" onClick={() => setYear('')}>Voir toute l’aile</button>
                         </p>
                     )}
                     <a className="btn btn--small" href="/expositions">Vue en liste</a>
                 </div>
+            )}
+            {galleryCount > 1 && (
+                <nav className="gallery-controls" aria-label="Salles de l’aile">
+                    <button type="button" className="btn btn--small" disabled={gallery === 0} onClick={() => onGallery(-1)}>Salle précédente</button>
+                    <span role="status">Salle {gallery + 1} sur {galleryCount}</span>
+                    <button type="button" className="btn btn--small" disabled={gallery + 1 === galleryCount} onClick={() => onGallery(1)}>Salle suivante</button>
+                </nav>
             )}
             <h2 className="sr-only">Dans ce lieu</h2>
             <ul className="places">
@@ -72,8 +84,8 @@ export function PlacesPanel ({ title, intro, places, onCommand, wingId }: Props)
                     return (
                         <li key={p.id}>
                             {p.href
-                                ? <a className={cls} href={p.href} data-place={p.id}>{content}</a>
-                                : <button type="button" className={cls} data-place={p.id} onClick={() => onCommand(p)}>{content}</button>}
+                                ? <a className={cls} href={p.href} data-place={p.id} data-platform={p.id}>{content}</a>
+                                : <button type="button" className={cls} data-place={p.id} data-platform={p.id} onClick={() => onCommand(p)}>{content}</button>}
                         </li>
                     );
                 })}

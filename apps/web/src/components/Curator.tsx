@@ -12,7 +12,9 @@ import { useStore, store, announce } from '../state/store';
  */
 export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { headingLevel?: 'h2' | 'h3'; withBoost?: boolean })
 {
-    const { restored, settings, boostWing } = useStore();
+    const restored = useStore((s) => s.restored);
+    const settings = useStore((s) => s.settings);
+    const boostWing = useStore((s) => s.boostWing);
     const [tags, setTags] = useState<string[]>([]);
     const [rec, setRec] = useState<Recommendation | null>(null);
     const [seen, setSeen] = useState<string[]>([]);
@@ -43,10 +45,10 @@ export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { head
     const exhibit = rec ? catalogue.byId.get(rec.exhibitId) : undefined;
     const wing = exhibit ? wingForYear(exhibit.year) : null;
     return (
-        <div style={{ display: 'grid', gap: 12 }}>
-            <H className="pixel" style={{ fontSize: '.75rem', margin: 0 }}>Conseil du conservateur</H>
-            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-                <legend style={{ marginBottom: 8 }}>Ce qui t’intéresse (jusqu’à 5)</legend>
+        <div className="curator">
+            <H className="pixel settings-heading">Conseil du conservateur</H>
+            <fieldset>
+                <legend>Ce qui t’intéresse (jusqu’à 5)</legend>
                 <div className="chips">
                     {INTEREST_TAGS.map((tag) => {
                         const on = tags.includes(tag);
@@ -63,8 +65,8 @@ export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { head
             </div>
             {rec && exhibit && (
                 <div className="result" aria-live="polite">
-                    <p style={{ margin: '0 0 8px' }}><span className="fiction-label">{rec.source === 'model' ? 'Suggestion du conservateur IA' : 'Suggestion locale · IA hors ligne'}</span></p>
-                    <p style={{ margin: '0 0 8px' }}>{rec.reason}</p>
+                    <p className="result__line"><span className="fiction-label">{rec.source === 'model' ? 'Suggestion du conservateur IA' : 'Suggestion locale · IA hors ligne'}</span></p>
+                    <p className="result__line">{rec.reason}</p>
                     <div className="guide__actions">
                         <a className="btn btn--small btn--primary" href={exhibitPath(exhibit.id)}>Ouvrir « {exhibit.title} »</a>
                         {withBoost && wing && (
@@ -74,7 +76,7 @@ export function CuratorPanel ({ headingLevel = 'h2', withBoost = false }: { head
                             </button>
                         )}
                     </div>
-                    {rec.source === 'local' && <p style={{ margin: '8px 0 0', fontSize: '.85rem', color: 'var(--color-muted)' }}>
+                    {rec.source === 'local' && <p className="curator__note">
                         Le modèle d’IA n’a pas répondu : cette suggestion vient d’une sélection locale par mots-clés, sans données personnelles.
                     </p>}
                 </div>

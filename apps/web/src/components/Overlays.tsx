@@ -5,17 +5,19 @@ import { exhibitPath } from '@musea/shared';
 
 export function GuidePanel ({ onAction }: { onAction: (a: GuideAction) => void })
 {
-    const { guide, settings } = useStore();
+    const guide = useStore((s) => s.guide);
+    const settings = useStore((s) => s.settings);
     const msg = guide.message;
     if (!msg) return null;
+    const action = msg.action;
     return (
         <aside className="guide dialogue guide--enter" key={msg.seq} aria-label="MUSEA, guide holographique">
             <p className="guide__name">MUSEA</p>
             <p className="guide__text">{msg.text}</p>
             <div className="guide__actions">
-                {msg.action && (msg.action.href
-                    ? <a className="btn btn--small btn--primary" href={msg.action.href} onClick={() => dismissGuide()}>{msg.action.label}</a>
-                    : <button type="button" className="btn btn--small btn--primary" onClick={() => { dismissGuide(); onAction(msg.action!); }}>{msg.action.label}</button>)}
+                {action && (action.href
+                    ? <a className="btn btn--small btn--primary" href={action.href} onClick={() => dismissGuide()}>{action.label}</a>
+                    : <button type="button" className="btn btn--small btn--primary" onClick={() => { dismissGuide(); onAction(action); }}>{action.label}</button>)}
                 <button type="button" className="btn btn--small" onClick={() => dismissGuide()}>Plus tard</button>
                 {settings.guideEnabled && <button type="button" className="btn btn--small" onClick={() => silenceGuide()}>Masquer le guide</button>}
             </div>
@@ -25,16 +27,17 @@ export function GuidePanel ({ onAction }: { onAction: (a: GuideAction) => void }
 
 export function MemoryMeter ()
 {
-    const { restored, balance } = useStore();
+    const restored = useStore((s) => s.restored);
+    const balance = useStore((s) => s.balance);
     const total = catalogue.exhibits.length;
-    const pct = Math.round((restored.length / total) * 100);
+    const count = restored.filter((id) => catalogue.byId.has(id)).length;
     return (
         <div className="meter dialogue">
             <div className="meter__label">
                 <span aria-hidden="true">MÉMOIRE</span>
-                <span>Souvenirs restaurés : <strong>{restored.length} / {total}</strong></span>
+                <span>Souvenirs restaurés : <strong>{count} / {total}</strong></span>
             </div>
-            <div className="meter__bar" aria-hidden="true"><div className="meter__fill" style={{ width: `${pct}%` }} /></div>
+            <progress className="meter__bar" value={count} max={total || 1} aria-label="Souvenirs restaurés" />
             <span className="meter__tokens">Jetons Mémoire : <strong>{balance}</strong></span>
         </div>
     );
@@ -43,8 +46,9 @@ export function MemoryMeter ()
 export function goToTourStop (index: number): void
 {
     const s = store.get();
-    if (!s.tour) return;
-    const tour = catalogue.tours.find((t) => t.id === s.tour!.id);
+    const currentTour = s.tour;
+    if (!currentTour) return;
+    const tour = catalogue.tours.find((t) => t.id === currentTour.id);
     if (!tour) return;
     if (index < 0 || index >= tour.stops.length) return;
     store.set({ tour: { id: tour.id, index } });
@@ -59,16 +63,16 @@ export function endTour (): void
 
 export function TourBar ()
 {
-    const { tour: state } = useStore();
+    const state = useStore((s) => s.tour);
     if (!state) return null;
     const tour = catalogue.tours.find((t) => t.id === state.id);
     if (!tour) return null;
-    const stop = catalogue.byId.get(tour.stops[state.index])!;
+    const stop = catalogue.byId.get(tour.stops[state.index]);
     const last = state.index === tour.stops.length - 1;
     return (
         <section className="tour-bar dialogue" aria-label="Visite guidée en cours">
             <p><strong>{tour.title}</strong> · Étape {state.index + 1} sur {tour.stops.length}</p>
-            <p><a href={exhibitPath(stop.id)}>{stop.title}</a> ({stop.year})</p>
+            <p>{stop ? <><a href={exhibitPath(stop.id)}>{stop.title}</a> ({stop.year})</> : "Souvenir indisponible."}</p>
             <div className="tour-bar__actions">
                 <button type="button" className="btn btn--small" disabled={state.index === 0} onClick={() => goToTourStop(state.index - 1)}>Étape précédente</button>
                 {last

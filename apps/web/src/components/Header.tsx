@@ -9,10 +9,11 @@ const NAV: Array<{ href: string; label: string; match: Route['name'][] }> = [
     { href: '/a-propos', label: 'À propos', match: ['about'] }
 ];
 
-const SIZES: Array<{ value: Settings['textScale']; label: string; size: string }> = [
-    { value: 1, label: 'Texte normal', size: '.8rem' },
-    { value: 1.25, label: 'Texte grand', size: '1rem' },
-    { value: 1.5, label: 'Texte très grand', size: '1.2rem' }
+const SIZES: Array<{ value: Settings['textScale']; label: string }> = [
+    { value: 1, label: 'Texte normal' },
+    { value: 1.25, label: 'Texte grand' },
+    { value: 1.5, label: 'Texte très grand' },
+    { value: 2, label: 'Texte agrandi (200 %)' }
 ];
 
 export function Logo ()
@@ -27,9 +28,9 @@ export function Logo ()
 
 export function Header ({ route, onSettings }: { route: Route; onSettings: () => void })
 {
-    const { settings } = useStore();
+    const textScale = useStore((s) => s.settings.textScale);
     return (
-        <header className="site-header">
+        <header className="site-header" data-platform="site-header">
             <a className="brand" href="/">
                 <Logo />
                 <span><strong>MUSEA 2046</strong><small>Le musée d’un futur que nous avons vécu</small></span>
@@ -44,10 +45,10 @@ export function Header ({ route, onSettings }: { route: Route; onSettings: () =>
                 </ul>
             </nav>
             <div className="header-tools">
-                <div role="group" aria-label="Taille du texte" style={{ display: 'flex', gap: 4 }}>
+                <div role="group" aria-label="Taille du texte" className="header-tools__sizes">
                     {SIZES.map((s) => (
-                        <button key={s.value} type="button" className="btn btn--small" aria-pressed={settings.textScale === s.value}
-                            aria-label={s.label} onClick={() => updateSettings({ textScale: s.value })} style={{ fontSize: s.size, minWidth: 44 }}>
+                        <button key={s.value} type="button" className="btn btn--small" aria-pressed={textScale === s.value}
+                            aria-label={s.label} onClick={() => updateSettings({ textScale: s.value })}>
                             A
                         </button>
                     ))}

@@ -1,0 +1,264 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+const seed = '/objets/banc-des-graines';
+const wing = '/ailes/2026-2035';
+
+async function dismissCoffee (page: Page): Promise<void>
+{
+    const enter = page.getByRole('button', { name: 'Entrer dans le musée' });
+    if (await enter.isVisible()) await enter.click();
+    await expect(page.locator('litha-coffee-loader')).toHaveCount(0);
+}
+
+async function tabTo (page: Page, target: Locator): Promise<void>
+{
+    for (let i = 0; i < 70; i++)
+    {
+        if (await target.evaluate((el) => document.activeElement === el)) return;
+        await page.keyboard.press('Tab');
+    }
+    await expect(target).toBeFocused();
+}
+
+async function checkPlatforms (page: Page): Promise<void>
+{
+    const platforms = await page.locator('[data-platform]').evaluateAll((nodes) => nodes
+        .filter((node) => node.getClientRects().length > 0)
+        .map((node) => ({ id: node.getAttribute('data-platform'), rect: node.getBoundingClientRect().toJSON() })));
+    expect(platforms.length).toBeGreaterThan(1);
+    expect(new Set(platforms.map(({ id }) => id)).size).toBe(platforms.length);
+    for (const [index, { rect: a, id }] of platforms.entries())
+        for (const { rect: b, id: other } of platforms.slice(index + 1))
+            expect(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, id + ' overlaps ' + other).toBe(false);
+}
+
+test('V1 explores the lobby and 2032 by canvas and HTML, then restores focus', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/');
+    const canvas = page.locator('#game-container canvas');
+    await expect(canvas).toBeVisible();
+    await dismissCoffee(page);
+    await checkPlatforms(page);
+    await page.screenshot({ path: testInfo.outputPath('lobby.png') });
+    const bounds = (await canvas.boundingBox())!;
+    const door = { x: bounds.x + bounds.width * (446 / 640), y: bounds.y + bounds.height * (120 / 360) };
+    await page.mouse.move(door.x, door.y);
+    await expect(canvas).toHaveCSS('cursor', 'pointer');
+    await page.mouse.click(door.x, door.y);
+    await expect(page).toHaveURL(new RegExp(wing + '$'));
+    const terminal = page.getByLabel('Terminal des années', { exact: true });
+    await terminal.selectOption('2031');
+    await expect(page.getByText('Aucun souvenir pour cette année')).toBeVisible();
+    await page.locator('#lieu').getByRole('button', { name: 'Voir toute l’aile' }).click();
+    await terminal.selectOption('2032');
+    const plaque = page.locator('[data-place="case-banc-des-graines"]');
+    await expect(plaque).toBeVisible();
+    await plaque.click();
+    const dialog = page.getByRole('dialog', { name: 'Le banc des graines' });
+    await expect(dialog.getByText('Souvenir imaginé', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('2032', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(plaque).toBeFocused();
+    await expect(terminal).toHaveValue('2032');
+    await checkPlatforms(page);
+    const stage = page.getByRole('application');
+    await tabTo(page, stage);
+    await expect(page.locator('.stage__focus-hint')).toBeVisible();
+    const scroll = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press('Space');
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    expect(errors).toEqual([]);
+});
+
+test('V2 retries a failed restoration and finds the same reward in a tour and after reload', async ({ page }) => {
+    let restored = false;
+    let requests = 0;
+    await page.route('**/api/visit', (route) => route.fulfill({
+        json: { restored: restored ? [seed.split('/').at(-1)] : [], balance: Number(restored), cards: [] }
+    }));
+    await page.route('**/api/visit/restorations/banc-des-graines', (route) => {
+        requests++;
+        if (requests === 1) return route.abort();
+        const newlyAwarded = !restored;
+        restored = true;
+        return route.fulfill({ json: { restored: ['banc-des-graines'], balance: 1, newlyAwarded } });
+    });
+    await page.goto(seed);
+    await page.getByRole('button', { name: 'Restaurer ce souvenir' }).click();
+    await expect(page.getByText('La restauration n’a pas abouti.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Souvenir imaginé', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Réessayer' }).click();
+    await expect(page.getByText('✓ Souvenir restauré. Un jeton Mémoire gagné.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Fermer la plaque' }).click();
+    await page.getByRole('link', { name: 'Visites guidées', exact: true }).click();
+    await page.getByRole('button', { name: 'Commencer la visite' }).first().click();
+    await page.getByRole('button', { name: 'Étape suivante' }).click();
+    await page.getByRole('button', { name: 'Étape suivante' }).click();
+    await expect(page).toHaveURL(new RegExp(seed + '$'));
+    await expect(page.getByText('✓ Souvenir restauré.', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('✓ Souvenir restauré.', { exact: true })).toBeVisible();
+    expect(requests).toBe(2);
+});
+
+test('V3 follows and exits a tour from the hall', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#game-container canvas')).toBeVisible();
+    await dismissCoffee(page);
+    await page.locator('[data-place="tour"]').click();
+    await expect(page).toHaveURL(/objets\/atelier-sans-frontieres$/);
+    await expect(page.getByRole('dialog').getByText(/Étape 1 sur 4/)).toBeVisible();
+    await page.getByRole('button', { name: 'Étape suivante' }).click();
+    await expect(page).toHaveURL(/objets\/toit-solaire-partage$/);
+    await expect(page.getByRole('dialog').getByText(/Étape 2 sur 4/)).toBeVisible();
+    await page.getByRole('button', { name: 'Quitter la visite' }).click();
+    await expect(page).toHaveURL('/');
+    await expect(page.locator('litha-coffee-loader')).toHaveCount(0);
+    await expect(page.locator('#game-container canvas')).toBeVisible();
+});
+
+for (const width of [320, 480])
+{
+    test('V4 keyboard-only visit with reduced effects and 200% text at ' + width + 'px', async ({ page }, testInfo) => {
+        await page.setViewportSize({ width, height: 760 });
+        await page.goto('/expositions');
+        const settings = page.getByRole('button', { name: 'Réglages et pause' });
+        await tabTo(page, settings);
+        await page.keyboard.press('Enter');
+        const pause = page.getByRole('dialog');
+        const effects = pause.getByRole('switch', { name: /Réduire les effets/ });
+        await tabTo(page, effects);
+        await page.keyboard.press('Space');
+        await expect(effects).toHaveAttribute('aria-checked', 'true');
+        const guide = pause.getByRole('switch', { name: /Guide MUSEA/ });
+        await tabTo(page, guide);
+        await page.keyboard.press('Space');
+        await expect(guide).toHaveAttribute('aria-checked', 'false');
+        const scale = pause.getByLabel('Taille du texte');
+        await tabTo(page, scale);
+        await page.keyboard.press('End');
+        await page.keyboard.press('Enter');
+        await expect(scale).toHaveValue('2');
+        await page.keyboard.press('Escape');
+        await expect(settings).toBeFocused();
+        await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+        const link = page.getByRole('link', { name: 'Le banc des graines' });
+        await tabTo(page, link);
+        await page.keyboard.press('Enter');
+        const dialog = page.getByRole('dialog');
+        const restore = dialog.getByRole('button', { name: 'Restaurer ce souvenir' });
+        await tabTo(page, restore);
+        await page.keyboard.press('Enter');
+        await expect(dialog.getByText('✓ Souvenir restauré. Un jeton Mémoire gagné.')).toBeVisible();
+        await expect(page.locator('canvas, litha-coffee-loader')).toHaveCount(0);
+        await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
+        expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+        await page.screenshot({ path: testInfo.outputPath('plaque-200-percent.png') });
+        await page.keyboard.press('Escape');
+        await expect(link).toBeFocused();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        const undersized = await page.locator('a[href], button, select').evaluateAll((controls) => controls
+            .filter((el) => el.getClientRects().length > 0)
+            .filter((el) => { const { width, height } = el.getBoundingClientRect(); return width < 44 || height < 44; })
+            .map((el) => el.textContent));
+        expect(undersized).toEqual([]);
+    });
+}
+
+test('V5 shares only a public plaque URL and title with no unsolicited network or storage', async ({ page, context, baseURL }) => {
+    const unexpected: string[] = [];
+    const requests: string[] = [];
+    page.on('request', (request) => {
+        const url = new URL(request.url());
+        if (url.protocol === 'data:') return;
+        requests.push(url.pathname);
+        if (url.origin !== baseURL || (url.pathname.startsWith('/api/') && url.pathname !== '/api/visit')) unexpected.push(request.url());
+    });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(seed + '?session=private&balance=99');
+    const dialog = page.getByRole('dialog', { name: 'Le banc des graines' });
+    await expect(dialog.getByText('Souvenir imaginé', { exact: true })).toBeVisible();
+    await expect(dialog.getByRole('list', { name: 'Thèmes' })).toBeVisible();
+    await expect(dialog.getByText(/Crédits.*Driven minds/)).toBeVisible();
+    await expect(dialog.getByRole('img')).toHaveJSProperty('naturalWidth', 24);
+    await dialog.getByRole('button', { name: 'Copier le lien' }).click();
+    await expect(dialog.getByRole('status')).toHaveText('Lien copié.');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(baseURL + seed);
+    for (const link of await dialog.locator('a[data-external]').all())
+    {
+        const href = new URL((await link.getAttribute('href'))!);
+        expect(href.searchParams.get('text')).toBe('Le banc des graines ' + baseURL + seed);
+        await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+    await expect(dialog.locator('a[data-external]')).toHaveCount(2);
+    const share = dialog.getByRole('link', { name: 'Partager sur Bluesky' });
+    await context.route('https://bsky.app/intent/compose**', (route) => route.fulfill({ body: 'Share intent' }));
+    const popupPromise = page.waitForEvent('popup');
+    await share.click();
+    const popup = await popupPromise;
+    expect(new URL(popup.url()).searchParams.get('text')).toBe('Le banc des graines ' + baseURL + seed);
+    await popup.close();
+    expect(unexpected).toEqual([]);
+    expect(requests.some((url) => /PhaserGame|\/phaser-/i.test(url))).toBe(false);
+    expect(await context.cookies()).toEqual([]);
+    expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+});
+
+test('HTML-only pages render without Phaser; a scene boot failure still offers the list', async ({ page }) => {
+    const phaser: string[] = [];
+    page.on('request', (request) => { if (/PhaserGame|\/phaser-/i.test(request.url())) phaser.push(request.url()); });
+    for (const path of ['/expositions', '/visites', '/collections', '/a-propos'])
+    {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(page.locator('litha-coffee-loader, canvas')).toHaveCount(0);
+    }
+    expect(phaser).toEqual([]);
+    await page.route('**/assets/PhaserGame-*', (route) => route.abort());
+    await page.goto('/');
+    await expect(page.getByText(/La scène animée est indisponible/)).toBeVisible();
+    await expect(page.locator('litha-coffee-loader')).toHaveCount(0);
+    await page.getByRole('status').getByRole('link', { name: 'Vue en liste' }).click();
+    await expect(page.getByRole('heading', { name: 'Toutes les expositions' })).toBeVisible();
+});
+
+test('a texture-generation failure closes the loader and preserves HTML navigation', async ({ page }) => {
+    await page.addInitScript(() => {
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (...args: Parameters<typeof getContext>) {
+            if (args[0] === '2d' && this.width === 24 && this.height === 24) throw new Error('Canvas fixture failure');
+            return Reflect.apply(getContext, this, args);
+        } as typeof getContext;
+    });
+    await page.goto('/');
+    await expect(page.getByText(/La scène animée est indisponible/)).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('litha-coffee-loader')).toHaveCount(0);
+    await expect(page.locator('[data-place="door-2026-2035"]')).toBeVisible();
+});
+
+test('collection cards keep their artwork and return focus after a backdrop dismissal', async ({ page }) => {
+    await page.route('**/api/visit', (route) => route.fulfill({
+        json: {
+            balance: 0,
+            restored: ['former-exhibit'],
+            cards: [
+                { exhibitId: 'former-exhibit', rarity: 'rare', operationId: 'unknown' },
+                { exhibitId: 'banc-des-graines', rarity: 'rare', operationId: 'known' }
+            ]
+        }
+    }));
+    await page.goto('/collections');
+    const card = page.locator('.card');
+    await expect(card).toHaveCount(1);
+    await expect(card.locator('img')).toHaveJSProperty('naturalWidth', 24);
+    await checkPlatforms(page);
+    const plaqueLink = card.getByRole('link', { name: 'Le banc des graines' });
+    await plaqueLink.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.locator('canvas, litha-coffee-loader')).toHaveCount(0);
+    await page.mouse.click(4, 4);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(plaqueLink).toBeFocused();
+    await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
+});
