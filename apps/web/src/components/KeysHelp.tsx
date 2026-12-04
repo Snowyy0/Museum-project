@@ -1,3 +1,5 @@
+import { CasinoKeys } from '../casino';
+
 export function KeysHelp ({ scene }: { scene: 'explore' | 'roulette' })
 {
     return (
@@ -13,9 +15,7 @@ export function KeysHelp ({ scene }: { scene: 'explore' | 'roulette' })
                 <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Hall : entrer directement par une porte</dd>
                 <dt>Clic</dt><dd>Marcher vers un point ou utiliser un objet</dd>
             </>}
-            {scene === 'roulette' && <>
-                <dt><kbd>Espace</kbd> / <kbd>Entrée</kbd> / <kbd>E</kbd></dt><dd>Lancer la roue</dd>
-            </>}
+            {scene === 'roulette' && <CasinoKeys />}
             <dt><kbd>H</kbd></dt><dd>Retour au hall</dd>
             <dt><kbd>L</kbd></dt><dd>Vue en liste</dd>
             <dt><kbd>G</kbd></dt><dd>Afficher ou masquer le guide</dd>

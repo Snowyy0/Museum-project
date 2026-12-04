@@ -105,7 +105,7 @@ export default function PhaserGame ({ target, description }: Props)
             />
             <p className="stage__focus-hint" aria-hidden="true">
                 {target?.key === 'Roulette'
-                    ? <span><kbd>Espace</kbd> Lancer</span>
+                    ? <><span><kbd>Espace</kbd> Lancer la bille</span><span><kbd>N</kbd> Vrai ou Bluff</span></>
                     : <><span><kbd>↑ ↓ ← →</kbd> Marcher</span><span><kbd>E</kbd> Interagir</span></>}
                 <span><kbd>Tab</kbd> Quitter la scène</span>
             </p>

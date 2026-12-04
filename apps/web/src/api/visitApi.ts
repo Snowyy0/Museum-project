@@ -1,11 +1,11 @@
 import { catalogue } from '@musea/shared/content';
-import { wingForYear, WINGS, isWingId } from '@musea/shared';
-import { store, type Card, type Rarity, type SpinResult, type State } from '../state/store';
+import { store, type Card, type Rarity, type State } from '../state/store';
 
 /*
  * Visit operations, shaped like the proposed contract in docs/ARCHITECTURE.md:
  *   PUT  /api/visit/restorations/:id  → one token per exhibit per visit, replay-safe
- *   POST /api/visit/spins             → spends one token, replays a recorded operation ID
+ * The roulette's spins and bluffs live in the casino module (src/casino/api.ts), on the same
+ * transport and the same ordered queue, through the helpers exported at the end of this file.
  * The server owns real visits. The in-memory transport supports the standalone demo.
  */
 
@@ -55,23 +55,6 @@ function restoreInMemory (exhibitId: string): Promise<RestoreResult>
     });
 }
 
-/** Eight segments: each wing twice, alternating. The curator can double one wing's weight. */
-export const WHEEL_SEGMENTS = [0, 1, 2, 3, 0, 1, 2, 3].map((w) => WINGS[w].id);
-
-export function segmentWeights (boostWing: string | null): number[]
-{
-    return WHEEL_SEGMENTS.map((w) => (w === boostWing ? 2 : 1));
-}
-
-function rarityFor (roll: number): Rarity
-{
-    if (roll < 0.1) return 'legendaire';
-    if (roll < 0.35) return 'rare';
-    return 'commune';
-}
-
-export const RARITY_ODDS: Record<Rarity, number> = { legendaire: 0.1, rare: 0.25, commune: 0.65 };
-
 export function newOperationId (): string
 {
     return typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -79,56 +62,14 @@ export function newOperationId (): string
         : `op-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function spinWheel (operationId: string, boostWing: string | null): Promise<SpinResult>
-{
-    return afterHydration(() => transport.spin(operationId, boostWing));
-}
-
-function spinInMemory (operationId: string, boostWing: string | null): Promise<SpinResult>
-{
-    return new Promise((resolve, reject) => {
-        setTimeout(() => {
-            const s = store.get();
-            // Check for a recorded result before testing the balance: a retry replays it.
-            const recorded = Object.prototype.hasOwnProperty.call(s.spins, operationId) ? s.spins[operationId] : undefined;
-            if (recorded) { resolve(recorded); return; }
-            if (s.balance < 1) { reject(new VisitError('INSUFFICIENT_TOKENS')); return; }
-
-            const weights = segmentWeights(boostWing);
-            const total = weights.reduce((a, b) => a + b, 0);
-            let r = Math.random() * total;
-            let segment = 0;
-            while (r >= weights[segment]) { r -= weights[segment]; segment++; }
-            const wingId = WHEEL_SEGMENTS[segment];
-            const inWing = catalogue.exhibits.filter((e) => wingForYear(e.year)?.id === wingId);
-            const owned = new Set(s.cards.map((c) => c.exhibitId));
-            const fresh = inWing.filter((e) => !owned.has(e.id));
-            const pool = fresh.length > 0 ? fresh : inWing;
-            const exhibit = pool[Math.floor(Math.random() * pool.length)] ?? catalogue.exhibits[0];
-            if (!exhibit) { reject(new VisitError('UNKNOWN_EXHIBIT')); return; }
-            const result: SpinResult = {
-                operationId, segment, exhibitId: exhibit.id, rarity: rarityFor(Math.random()),
-                duplicate: owned.has(exhibit.id), balance: s.balance - 1
-            };
-            store.set({
-                balance: result.balance,
-                spins: { ...s.spins, [operationId]: result },
-                cards: [...s.cards, { exhibitId: exhibit.id, rarity: result.rarity, operationId }]
-            });
-            resolve(result);
-        }, 250);
-    });
-}
-
 type Snapshot = Pick<State, 'restored' | 'balance' | 'cards'>;
 type Transport = {
     restore: (exhibitId: string) => Promise<RestoreResult>;
-    spin: (operationId: string, boostWing: string | null) => Promise<SpinResult>;
 };
 
-const mock: Transport = { restore: restoreInMemory, spin: spinInMemory };
+const mock: Transport = { restore: restoreInMemory };
 export const usesMockVisit = import.meta.env.VITE_USE_MOCK_API === 'true';
-let transport: Transport = usesMockVisit ? mock : { restore: restoreOverHttp, spin: spinOverHttp };
+let transport: Transport = usesMockVisit ? mock : { restore: restoreOverHttp };
 let hydration: Promise<void> | undefined;
 let writes: Promise<unknown> = Promise.resolve();
 
@@ -140,19 +81,19 @@ function afterHydration<T> (operation: () => Promise<T>): Promise<T>
     return result;
 }
 
-async function request (url: string, init?: RequestInit): Promise<Response>
+export async function request (url: string, init?: RequestInit): Promise<Response>
 {
     try { return await fetch(url, { ...init, credentials: 'same-origin', signal: AbortSignal.timeout(5000) }); }
     catch { throw new VisitError('NETWORK'); }
 }
 
-function asRecord (value: unknown): Record<string, unknown>
+export function asRecord (value: unknown): Record<string, unknown>
 {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new VisitError('NETWORK');
     return value as Record<string, unknown>;
 }
 
-function asBalance (value: unknown): number
+export function asBalance (value: unknown): number
 {
     if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) throw new VisitError('NETWORK');
     return value;
@@ -163,7 +104,7 @@ function isRarity (value: unknown): value is Rarity
     return value === 'commune' || value === 'rare' || value === 'legendaire';
 }
 
-function asCard (value: unknown): Card
+export function asCard (value: unknown): Card
 {
     const { exhibitId, rarity, operationId } = asRecord(value);
     if (typeof exhibitId !== 'string' || !isRarity(rarity) || typeof operationId !== 'string') throw new VisitError('NETWORK');
@@ -183,7 +124,7 @@ function asSnapshot (value: unknown): Snapshot
     return { restored: asRestored(restored), balance: asBalance(balance), cards: cards.map(asCard) };
 }
 
-async function fetchSnapshot (): Promise<void>
+export async function fetchSnapshot (): Promise<void>
 {
     const response = await request('/api/visit');
     if (!response.ok) throw new VisitError('NETWORK');
@@ -207,7 +148,7 @@ export function fetchVisit (): Promise<void>
     return hydration;
 }
 
-async function responseBody (response: Response): Promise<unknown>
+export async function responseBody (response: Response): Promise<unknown>
 {
     if (response.status === 404) throw new VisitError('UNKNOWN_EXHIBIT');
     const value: unknown = await response.json().catch(() => undefined);
@@ -229,40 +170,14 @@ async function restoreOverHttp (exhibitId: string): Promise<RestoreResult>
     return result;
 }
 
-const pendingSpins = new Set<string>();
-
-async function spinOverHttp (operationId: string, boostWing: string | null): Promise<SpinResult>
+/** Run a visit operation after hydration, in request order (used by the casino module). */
+export function visitOperation<T> (operation: () => Promise<T>): Promise<T>
 {
-    const recorded = Object.prototype.hasOwnProperty.call(store.get().spins, operationId)
-        ? store.get().spins[operationId] : undefined;
-    if (recorded) return recorded;
-    const retry = pendingSpins.has(operationId);
-    pendingSpins.add(operationId);
-    try
-    {
-        const response = await request('/api/visit/spins', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ operationId, ...(boostWing && isWingId(boostWing) ? { boostWing } : {}) })
-        });
-        const body = asRecord(await responseBody(response));
-        const card = asCard(body);
-        const { segment, duplicate } = body;
-        if (card.operationId !== operationId || typeof segment !== 'number' || !Number.isInteger(segment)
-            || segment < 0 || segment >= WHEEL_SEGMENTS.length || typeof duplicate !== 'boolean') throw new VisitError('NETWORK');
-        const result = { ...card, segment, duplicate, balance: asBalance(body.balance) };
-        if (retry) await fetchSnapshot(); // A replay can carry the balance from its original transaction.
-        store.set((s) => ({
-            balance: retry ? s.balance : result.balance,
-            spins: { ...s.spins, [operationId]: result },
-            cards: s.cards.some((c) => c.operationId === operationId) ? s.cards : [...s.cards, card]
-        }));
-        pendingSpins.delete(operationId);
-        return result;
-    }
-    catch (error)
-    {
-        if (error instanceof VisitError && error.code !== 'NETWORK') pendingSpins.delete(operationId);
-        throw error;
-    }
+    return afterHydration(operation);
+}
+
+/** True when this visit runs on the in-memory stand-in (static hosting or VITE_USE_MOCK_API). */
+export function isMemoryVisit (): boolean
+{
+    return transport === mock;
 }

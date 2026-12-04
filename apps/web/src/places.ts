@@ -26,7 +26,7 @@ export function lobbyPlaces (): Place[]
         { id: 'musea', kind: 'guide', command: 'talk', label: 'Parler à MUSEA', detail: 'Un conseil pour ta visite' },
         { id: 'coffee', kind: 'coffee', command: 'coffee', label: 'Comptoir Litha', detail: 'Une pause café avec le conservateur' },
         { id: 'collections', kind: 'collections', href: '/collections', label: 'Vitrine des collections', detail: 'Souvenirs restaurés et cartes' },
-        { id: 'roulette', kind: 'roulette', href: '/roulette', label: 'Roulette du Temps', detail: 'Utiliser tes jetons Mémoire' }
+        { id: 'roulette', kind: 'roulette', href: '/roulette', label: 'Roulette du Temps', detail: 'Roulette française : joue tes jetons Mémoire' }
     ];
 }
 
@@ -47,7 +47,7 @@ export function wingPlaces (wingId: WingId): Place[]
 export function roulettePlaces (): Place[]
 {
     return [
-        { id: 'spin', kind: 'spin', command: 'spin', label: 'Lancer la roue', detail: 'Coûte 1 jeton Mémoire' },
+        { id: 'spin', kind: 'spin', command: 'spin', label: 'Lancer la bille', detail: 'Joue les jetons posés sur le tapis' },
         { id: 'exit', kind: 'exit', href: '/', label: 'Retour au hall' }
     ];
 }

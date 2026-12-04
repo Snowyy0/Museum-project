@@ -5,7 +5,8 @@ import { EventBus } from '../EventBus';
 import { makeCharacters } from '../art/characters';
 import { exhibitCanvas } from '../art/exhibits';
 import { PROP_STEPS } from '../art/props';
-import { makeLobbyBackground, makeRoomBackground, makeRouletteBackground } from '../art/backgrounds';
+import { makeLobbyBackground, makeRoomBackground } from '../art/backgrounds';
+import { CASINO_ART_STEPS } from '../../casino/stage';
 import { greyCopy } from '../art/canvas';
 
 /**
@@ -41,7 +42,7 @@ export class Boot extends Scene
             }),
             () => makeLobbyBackground(this),
             ...WINGS.map((w) => () => makeRoomBackground(this, w)),
-            () => makeRouletteBackground(this)
+            ...CASINO_ART_STEPS.map((step) => () => step(this))
         ];
         this.events.on('update', this.step, this);
     }

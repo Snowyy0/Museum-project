@@ -4,20 +4,25 @@ import { MuseumScene } from './scenes/MuseumScene';
 import { Boot } from './scenes/Boot';
 import { Lobby } from './scenes/Lobby';
 import { Wing } from './scenes/Wing';
-import { Roulette } from './scenes/Roulette';
+import { CasinoScene } from '../casino/stage';
+import { DENSITY } from './density';
 
 export type SceneTarget =
     | { key: 'Lobby'; from?: string }
     | { key: 'Wing'; wingId: WingId; gallery: number; focusExhibit?: string }
     | { key: 'Roulette' };
 
-/** 640×360 pixel canvas scaled to fit. Keyboard input only when the game container has focus. */
+/**
+ * 640×360 scene units on a 1280×720 canvas (DENSITY 2), scaled to fit. Scenes zoom their camera by
+ * DENSITY: the museum's 1× art looks the same and the casino's 2× art keeps its detail.
+ * Phaser's own key objects listen on the game container; scene commands listen on the window.
+ */
 export default function StartGame (parent: HTMLElement): Game
 {
     return new Game({
         type: AUTO,
-        width: 640,
-        height: 360,
+        width: 640 * DENSITY,
+        height: 360 * DENSITY,
         parent,
         backgroundColor: '#0b0709',
         pixelArt: true,
@@ -26,7 +31,7 @@ export default function StartGame (parent: HTMLElement): Game
         input: { keyboard: { target: parent } },
         audio: { noAudio: true },
         banner: false,
-        scene: [Boot, Lobby, Wing, Roulette]
+        scene: [Boot, Lobby, Wing, CasinoScene]
     });
 }
 
