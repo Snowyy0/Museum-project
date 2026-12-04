@@ -1,0 +1,19 @@
+{
+  "name": "litha-coffee-loader",
+  "version": "0.1.0",
+  "description": "Indicateur de chargement en forme de machine à espresso Litha : une modale où le verre se remplit au rythme du chargement réel. Composant web sans dépendance.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist", "README.md"],
+  "sideEffects": ["./dist/index.js"],
+  "keywords": ["loader", "loading", "spinner", "modal", "web-component", "coffee", "espresso", "litha", "nuit-de-l-info"],
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc -p .",
+    "typecheck": "tsc --noEmit -p .",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": { "typescript": "~5.7.2" }
+}
