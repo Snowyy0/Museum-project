@@ -105,6 +105,7 @@ test('V2 retries a failed restoration and finds the same reward in a tour and af
     await expect(page.getByText('✓ Souvenir restauré.', { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByText('✓ Souvenir restauré.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Étape suivante' })).toBeVisible();
     expect(requests).toBe(2);
 });
 
@@ -344,6 +345,45 @@ test('CESI guide detects idle time, remembers visibility and frequency, and can 
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('musea:guide') ?? '{}'))).toEqual({
         guideCompact: false, guideEnabled: true, guideFrequency: 'chatty'
     });
+});
+
+test('the hub opening sound stops on departure and remembers mute after refresh', async ({ page }) => {
+    await page.addInitScript(() => {
+        window.Audio = new Proxy(window.Audio, {
+            construct (target, args)
+            {
+                const audio = Reflect.construct(target, args) as HTMLAudioElement;
+                const root = document.documentElement;
+                root.dataset.hubPlayback = 'ready';
+                audio.addEventListener('playing', () => { root.dataset.hubPlayback = 'playing'; });
+                audio.addEventListener('pause', () => { root.dataset.hubPlayback = 'paused'; });
+                return audio;
+            }
+        });
+    });
+    const root = page.locator('html');
+    const control = page.getByRole('button', { name: 'Son d’accueil' });
+    await page.goto('/expositions');
+    await expect(control).toHaveCount(0);
+    await expect(root).not.toHaveAttribute('data-hub-playback', /.+/);
+
+    const home = page.getByRole('link', { name: 'MUSEA 2046, retour à l’accueil' });
+    await home.click();
+    await expect(control).toHaveAttribute('aria-pressed', 'true');
+    await expect(root).toHaveAttribute('data-hub-playback', 'playing');
+    await page.getByRole('link', { name: 'Expositions', exact: true }).click();
+    await expect(root).toHaveAttribute('data-hub-playback', 'paused');
+    await expect(control).toHaveCount(0);
+    await home.click();
+    await expect(root).toHaveAttribute('data-hub-playback', 'paused');
+    await control.click();
+    await page.reload();
+    await expect(control).toHaveAttribute('aria-pressed', 'false');
+    await expect(root).not.toHaveAttribute('data-hub-playback', /.+/);
+    await control.click();
+    await expect(root).toHaveAttribute('data-hub-playback', 'playing');
+    await control.click();
+    await expect(root).toHaveAttribute('data-hub-playback', 'paused');
 });
 
 test('the game fills the window with the directory closed at desktop and mobile widths', async ({ page }) => {

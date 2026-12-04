@@ -19,7 +19,7 @@ export function KeysHelp ({ scene }: { scene: 'explore' | 'roulette' })
             <dt><kbd>H</kbd></dt><dd>Retour au hall</dd>
             <dt><kbd>L</kbd></dt><dd>Vue en liste</dd>
             <dt><kbd>G</kbd></dt><dd>Afficher ou masquer le guide</dd>
-            <dt><kbd>M</kbd></dt><dd>Activer ou couper le son</dd>
+            <dt><kbd>M</kbd></dt><dd>Activer ou couper les effets sonores du jeu</dd>
             <dt><kbd>Échap</kbd> / <kbd>P</kbd></dt><dd>Pause et réglages</dd>
             <dt><kbd>K</kbd> / <kbd>?</kbd></dt><dd>Afficher ces commandes</dd>
             <dt><kbd>Tab</kbd></dt><dd>Quitter la scène vers les boutons de la page</dd>

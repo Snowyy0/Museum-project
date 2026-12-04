@@ -72,7 +72,7 @@ export function SettingsDialog ({ onClose, onHall, onRecallGuide, scene }: { onC
                     <Toggle label="Réduire les effets" icon="✦" hint="Animations, flashs, particules et lumières clignotantes" checked={settings.reducedEffects} onChange={(v) => set({ reducedEffects: v })} />
                     <Toggle label="Réduire les flashs" icon="⚡︎" checked={settings.reducedFlashes} onChange={(v) => set({ reducedFlashes: v })} />
                     <Toggle label="Contraste élevé" icon="◐" checked={settings.highContrast} onChange={(v) => set({ highContrast: v })} />
-                    <Toggle label="Son" icon="♬" hint="Coupé au départ" checked={settings.sound} onChange={(v) => set({ sound: v })} />
+                    <Toggle label="Effets sonores du jeu" icon="♬" hint="Coupés au départ" checked={settings.sound} onChange={(v) => set({ sound: v })} />
                     <Toggle label="Guide MUSEA" icon={<span className="settings-guide-icon" />} hint="Conseils selon le lieu et tes actions" checked={settings.guideEnabled} onChange={(v) => {
                         if (v) set({ guideEnabled: true });
                         else silenceGuide();

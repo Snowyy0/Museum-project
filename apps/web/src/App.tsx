@@ -198,7 +198,7 @@ export default function App ()
             case 'sound-toggle': {
                 const on = !store.get().settings.sound;
                 updateSettings({ sound: on });
-                announce(on ? 'Son activé.' : 'Son coupé.');
+                announce(on ? 'Effets sonores activés.' : 'Effets sonores coupés.');
                 if (on) sfx.blip();
                 break;
             }

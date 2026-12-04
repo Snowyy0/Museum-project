@@ -15,6 +15,8 @@ MUSEA est le guide holographique original du musée. Elle parle en français et 
 
 La scène occupe la fenêtre. **Plein écran** masque aussi les barres du navigateur. Les liens et filtres en HTML restent disponibles dans **Commandes du lieu**. Le guide fonctionne au clavier, sans son et avec les animations réduites. Le stockage local `musea:guide` contient uniquement le format, le réglage d’affichage et la fréquence choisis.
 
+Dans la démo autonome, la progression, les jetons et les cartes restent disponibles après rechargement dans le même navigateur. Les réglages, le confort et la visite guidée en cours sont également sauvegardés. La politique de confidentialité indique les clés et leurs usages.
+
 ### Conservateur facultatif
 
 Configure `OPENROUTER_API_KEY` comme secret serveur sur Cloudflare Pages ou Vercel. La fonction `/api/curator` utilise `openrouter/free` pour choisir un identifiant d’exposition parmi les candidats autorisés. Le navigateur reçoit une phrase construite à partir du catalogue. Si le modèle est indisponible ou si la clé manque, le conservateur affiche une suggestion locale. La même clé sert à `/api/adapt` : la Roue du Confort du Salon des Probabilités y fait réécrire les plaques (l’essentiel en points, « Facile à lire », script d’écoute). La réponse n’est gardée que si elle reste fidèle à la plaque ; sinon une version locale, étiquetée, s’affiche.

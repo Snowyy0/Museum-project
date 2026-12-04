@@ -1,8 +1,8 @@
 import { catalogue } from '@musea/shared/content';
 import { wingForYear, isWingId, type WingId } from '@musea/shared';
-import { store, type Card, type Rarity } from '../state/store';
+import { store, emptyLocalRoulette, type Card, type Rarity } from '../state/store';
 import {
-    VisitError, visitOperation, isMemoryVisit, request, responseBody, fetchSnapshot, asRecord, asBalance, asCard
+    VisitError, visitOperation, isMemoryVisit, saveLocalVisit, request, responseBody, fetchSnapshot, asRecord, asBalance, asCard
 } from '../api/visitApi';
 import { betFromKey, settle, drawNumber, POCKETS, type Bet } from './rules/roulette';
 import type { SpinResult } from './state';
@@ -70,14 +70,13 @@ function validPockets (pockets: readonly string[]): string[]
 
 // ---- In-memory stand-in for the server.
 
-const memory = { spins: new Map<string, SpinResult>(), prison: [] as Bet[], jackpots: [] as WingId[], bluffs: new Map<string, { correct: boolean; balance: number }>() };
+const memory = { spins: new Map<string, SpinResult>(), bluffs: new Map<string, { correct: boolean; balance: number }>() };
 
 /** Tests only. */
 export function resetMemoryTable (): void
 {
     memory.spins.clear();
-    memory.prison = [];
-    memory.jackpots = [];
+    store.set({ localRoulette: emptyLocalRoulette });
     memory.bluffs.clear();
 }
 
@@ -88,14 +87,16 @@ function spinInMemory (operationId: string, placed: readonly PlacedBet[], pocket
             // A recorded operation replays before any balance check.
             const recorded = memory.spins.get(operationId);
             if (recorded) { resolve(recorded); return; }
-            const fresh = validBets(placed);
-            if (!fresh || (fresh.length === 0 && memory.prison.length === 0)) { reject(new VisitError('NETWORK')); return; }
             const s = store.get();
+            const { prison, jackpots, history } = s.localRoulette;
+            if (s.cards.some((card) => card.operationId === operationId)) { reject(new VisitError('NETWORK')); return; }
+            const fresh = validBets(placed);
+            if (!fresh || (fresh.length === 0 && prison.length === 0)) { reject(new VisitError('NETWORK')); return; }
             const stake = fresh.reduce((a, b) => a + b.stake, 0);
             if (stake > s.balance) { reject(new VisitError('INSUFFICIENT_TOKENS')); return; }
 
             const number = drawNumber();
-            const settlement = settle([...memory.prison, ...fresh], number);
+            const settlement = settle([...prison, ...fresh], number);
             const map = validPockets(pockets);
             const exhibitId = number === 0 ? catalogue.exhibits[Math.floor(random() * catalogue.exhibits.length)].id : map[number];
             const owned = new Set(s.cards.map((c) => c.exhibitId));
@@ -103,16 +104,18 @@ function spinInMemory (operationId: string, placed: readonly PlacedBet[], pocket
             owned.add(exhibitId);
             const wing = wingForYear(catalogue.byId.get(exhibitId)!.year)!.id;
             const inWing = catalogue.exhibits.filter((e) => wingForYear(e.year)?.id === wing);
-            const jackpot = !memory.jackpots.includes(wing) && inWing.every((e) => owned.has(e.id)) ? wing : null;
-            if (jackpot) memory.jackpots.push(jackpot);
+            const jackpot = !jackpots.includes(wing) && inWing.every((e) => owned.has(e.id)) ? wing : null;
             const balance = s.balance - stake + settlement.returned + (jackpot ? JACKPOT_BONUS : 0);
             const result: SpinResult = {
                 operationId, number, settlement, exhibitId, rarity: rarityFor(random()), duplicate,
                 reason: number === 0 ? 'zero' : 'pocket', jackpot, balance, prison: settlement.prison
             };
-            memory.prison = settlement.prison;
             memory.spins.set(operationId, result);
-            store.set({ balance, cards: [...s.cards, { exhibitId, rarity: result.rarity, operationId }] });
+            saveLocalVisit({
+                balance,
+                cards: [...s.cards, { exhibitId, rarity: result.rarity, operationId }],
+                localRoulette: { prison: result.prison, jackpots: jackpot ? [...jackpots, jackpot] : jackpots, history: [number, ...history].slice(0, 12) }
+            });
             resolve(result);
         }, 250);
     });
@@ -199,7 +202,7 @@ export function settleBluff (roundId: string, correct: boolean, staked: boolean)
         if (staked && s.balance < 1) throw new VisitError('INSUFFICIENT_TOKENS');
         const r = { correct, balance: staked ? s.balance + (correct ? 1 : -1) : s.balance };
         memory.bluffs.set(roundId, r);
-        store.set({ balance: r.balance });
+        saveLocalVisit({ balance: r.balance });
         return r;
     });
 }

@@ -1,4 +1,5 @@
 import type { Route } from '../router';
+import { HubSound } from './HubSound';
 
 const NAV: Array<{ href: string; label: string; match: Route['name'][] }> = [
     { href: '/expositions', label: 'Expositions', match: ['list', 'wing', 'exhibit'] },
@@ -34,9 +35,10 @@ export function Header ({ route, onSettings }: { route: Route; onSettings: () =>
                     ))}
                 </ul>
             </nav>
-            <button type="button" className="btn btn--small site-header__settings" aria-label="Réglages et pause" onClick={onSettings}>
-                Réglages
-            </button>
+            <div className="site-header__controls">
+                <HubSound active={route.name === 'lobby'} />
+                <button type="button" className="btn btn--small" aria-label="Réglages et pause" onClick={onSettings}>Réglages</button>
+            </div>
         </header>
     );
 }

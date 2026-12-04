@@ -254,7 +254,7 @@ export function AboutPage ()
                     <KeysHelp scene="explore" />
                 </AboutPanel>
                 <AboutPanel id="donnees" title="Données et confidentialité" icon="◈">
-                    <p>Le navigateur garde tes réglages du guide et, si tu utilises le PC rétro, le travail enregistré dans son studio. Dans la démo autonome, la progression de la visite reste en mémoire jusqu’au rechargement.</p>
+                    <p>Le navigateur garde tes préférences, ta visite guidée et le travail du PC rétro. Dans la démo autonome, tu retrouves aussi tes souvenirs, tes jetons et tes cartes après un rechargement.</p>
                     <p>Tu peux choisir si les ouvertures de plaques alimentent le compteur d’audience. La visite reste accessible quel que soit ton choix.</p>
                     <div className="about-links">
                         <a href="#defi-2">Gérer la mesure d’audience</a>
@@ -268,6 +268,7 @@ export function AboutPage ()
                         <li>Polices hébergées avec le site. Press Start 2P et Atkinson Hyperlegible sous licence SIL OFL, OpenDyslexic selon sa licence distribuée.</li>
                         <li>Phaser et modèle React + TypeScript de Phaser Studio, sous licence MIT.</li>
                         <li>« Litha Coffee Loading », réalisé pour le défi Litha Espresso.</li>
+                        <li>Son d’accueil « Technology Tech Technology » par prettyjohn1.</li>
                     </ul>
                 </AboutPanel>
                 <AboutPanel id="defi-2" title="Défi 2 · Conforme by design" icon="⬡" className="about-challenge">
@@ -329,8 +330,8 @@ export function PrivacyPage ()
                 <AboutPanel id="traitements" title="Données utilisées pendant la visite" icon="◈">
                     <ul>
                         <li><strong>Navigation et sécurité.</strong> L’hébergeur traite les informations techniques nécessaires à l’accès au site, dont l’adresse IP et la requête. L’intérêt légitime visé est de servir et sécuriser la visite. Les ressources du musée sont servies depuis ce site.</li>
-                        <li><strong>Progression.</strong> Dans la démo autonome, souvenirs, jetons et cartes restent en mémoire jusqu’au rechargement. Si un service de visite est raccordé, il peut utiliser un cookie de session pour retrouver cette progression.</li>
-                        <li><strong>Préférences et studio.</strong> Ton navigateur mémorise l’affichage, le format et la fréquence de MUSEA dans <code>musea:guide</code>, ainsi que les programmes et la progression enregistrés dans le PC rétro (<code>musea.dlang.studio.v1</code>). Ces données restent sur ton appareil jusqu’à leur effacement.</li>
+                        <li><strong>Progression.</strong> La démo autonome conserve dans <code>musea:visit:v1</code> les souvenirs restaurés, jetons, cartes et résultats récents de la roue, dont les mises en prison. Si un service de visite est raccordé, il peut utiliser un cookie de session pour retrouver sa propre progression.</li>
+                        <li><strong>Préférences et parcours.</strong> Ton navigateur garde les choix du guide (<code>musea:guide</code>), d’affichage et de son (<code>musea:display:v1</code>), le profil de confort et sa police (<code>musea:comfort:v1</code>), la visite guidée et l’aile favorisée (<code>musea:experience:v1</code>), ainsi que les réglages de mise et les scores de bluff (<code>musea:casino:v1</code>). Il garde aussi les programmes et la progression du PC rétro (<code>musea.dlang.studio.v1</code>). Ces sauvegardes restent sur cet appareil jusqu’à leur effacement.</li>
                         <li><strong>Conservateur et Roue du Confort.</strong> À ta demande, le serveur peut envoyer à OpenRouter des thèmes du catalogue, des plaques publiques ou un mode de lecture, sans texte libre, cookie de visite ni adresse IP transmise par l’application. Une version locale prend le relais si le service est indisponible. La lecture audio utilise les voix locales du navigateur.</li>
                         <li><strong>Partage.</strong> En ouvrant un lien vers Bluesky ou l’outil de partage de Mastodon, tu quittes le musée. Le réseau applique sa propre politique et reçoit le texte de partage ainsi que l’adresse publique proposée.</li>
                     </ul>
