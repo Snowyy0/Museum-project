@@ -11,7 +11,10 @@ export function KeysHelp ({ scene }: { scene: 'explore' | 'roulette' })
             </>}
             {scene === 'roulette' && <>
                 <dt><kbd>Espace</kbd> <kbd>Entrée</kbd> <kbd>E</kbd></dt><dd>Lancer la roue</dd>
+                <dt><kbd>N</kbd></dt><dd>Vrai ou Bluff : nouvelle donne</dd>
+                <dt><kbd>V</kbd> / <kbd>B</kbd></dt><dd>Répondre « vrai » ou « bluff »</dd>
             </>}
+            <dt><kbd>R</kbd></dt><dd>Coup de dés : une plaque au hasard</dd>
             <dt><kbd>H</kbd></dt><dd>Retour au hall</dd>
             <dt><kbd>L</kbd></dt><dd>Vue en liste</dd>
             <dt><kbd>G</kbd></dt><dd>Afficher ou masquer le guide</dd>

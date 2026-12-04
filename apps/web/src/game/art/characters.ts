@@ -8,11 +8,29 @@ export const PLAYER_H = 24;
 export const PLAYER_DIRS = ['down', 'up', 'side'] as const;
 export type PlayerDir = (typeof PLAYER_DIRS)[number];
 
-const C = {
+const BASE = {
     hair: '#4a2a18', hairLight: '#6e4024', skin: '#f2c29b', skinShade: '#d39a72', eye: '#1b1b2a',
     jacket: '#a8442c', jacketShade: '#7a2f1e', shirt: '#eadbb8', pants: '#2f3b63', pantsShade: '#202a49',
     shoe: '#2a1810', pack: '#7a5636', packShade: '#563b23', buckle: '#ffd38a'
 };
+
+/** Casino-themed outfits: one per card suit, with the suit on the chest. */
+export const AVATARS = ['voyageur', 'pique', 'coeur', 'carreau', 'trefle'] as const;
+export type AvatarKey = (typeof AVATARS)[number];
+const OUTFITS: Record<AvatarKey, { jacket: string; jacketShade: string; suit: string | null; suitColor: string }> = {
+    voyageur: { jacket: BASE.jacket, jacketShade: BASE.jacketShade, suit: null, suitColor: '#fff' },
+    pique: { jacket: '#2b2b3a', jacketShade: '#1a1a24', suit: 'spade', suitColor: '#fff1d5' },
+    coeur: { jacket: '#b3243a', jacketShade: '#7e1626', suit: 'heart', suitColor: '#fff1d5' },
+    carreau: { jacket: '#d0641f', jacketShade: '#9a4512', suit: 'diamond', suitColor: '#fff1d5' },
+    trefle: { jacket: '#1f7a46', jacketShade: '#145431', suit: 'club', suitColor: '#fff1d5' }
+};
+const SUITS: Record<string, number[][]> = {
+    spade: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]],
+    heart: [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1], [1, 2]],
+    diamond: [[1, 0], [0, 1], [2, 1], [1, 2], [1, 1]],
+    club: [[1, 0], [0, 1], [2, 1], [1, 1], [1, 2]]
+};
+let C = BASE;
 
 interface Pose { bob: number; liftL: number; liftR: number; armL: number; armR: number; stride: number }
 
@@ -43,6 +61,9 @@ function legs (ctx: Ctx, ox: number, oy: number, p: Pose, side: boolean): void
     rect(ctx, ox + 8, oy + 22 - p.liftR, 3, 2, C.shoe);
 }
 
+let suit: string | null = null;
+let suitColor = '#fff';
+
 function drawPlayer (ctx: Ctx, ox: number, oy0: number, dir: PlayerDir, p: Pose): void
 {
     legs(ctx, ox, oy0, p, dir === 'side');
@@ -70,6 +91,7 @@ function drawPlayer (ctx: Ctx, ox: number, oy0: number, dir: PlayerDir, p: Pose)
         rect(ctx, ox + 2, oy + 15 + p.armL, 2, 1, C.skin);
         rect(ctx, ox + 12, oy + 10 + p.armR, 2, 5, C.jacketShade);
         rect(ctx, ox + 12, oy + 15 + p.armR, 2, 1, C.skin);
+        if (suit) for (const [x, y] of SUITS[suit]) px(ctx, ox + 7 + x, oy + 12 + y, suitColor);
     }
     else if (dir === 'up')
     {
@@ -109,22 +131,72 @@ function drawPlayer (ctx: Ctx, ox: number, oy0: number, dir: PlayerDir, p: Pose)
 
 export function makeCharacters (scene: Scene): void
 {
+    for (const avatar of AVATARS)
+    {
+        const o = OUTFITS[avatar];
+        C = { ...BASE, jacket: o.jacket, jacketShade: o.jacketShade };
+        suit = o.suit;
+        suitColor = o.suitColor;
+        makePlayerSheet(scene, avatar);
+    }
+    C = BASE;
+    makeMusea(scene);
+    makeCroupier(scene);
+}
+
+function makePlayerSheet (scene: Scene, avatar: AvatarKey): void
+{
+    const key = `player-${avatar}`;
     const cols = POSES.length;
-    makeTexture(scene, 'player', PLAYER_W * cols, PLAYER_H * PLAYER_DIRS.length, (ctx) => {
+    makeTexture(scene, key, PLAYER_W * cols, PLAYER_H * PLAYER_DIRS.length, (ctx) => {
         PLAYER_DIRS.forEach((dir, row) => POSES.forEach((pose, col) => drawPlayer(ctx, col * PLAYER_W, row * PLAYER_H, dir, pose)));
     });
-    const tex = scene.textures.get('player');
+    const tex = scene.textures.get(key);
     PLAYER_DIRS.forEach((dir, row) => POSES.forEach((_p, col) => {
         const name = col < 2 ? `${dir}-idle-${col}` : `${dir}-walk-${col - 2}`;
         tex.add(name, 0, col * PLAYER_W, row * PLAYER_H, PLAYER_W, PLAYER_H);
     }));
     for (const dir of PLAYER_DIRS)
     {
-        scene.anims.create({ key: `player-${dir}-idle`, frames: [0, 1].map((i) => ({ key: 'player', frame: `${dir}-idle-${i}` })), frameRate: 2, repeat: -1 });
-        scene.anims.create({ key: `player-${dir}-walk`, frames: [0, 1, 2, 3].map((i) => ({ key: 'player', frame: `${dir}-walk-${i}` })), frameRate: 8, repeat: -1 });
+        scene.anims.create({ key: `${key}-${dir}-idle`, frames: [0, 1].map((i) => ({ key, frame: `${dir}-idle-${i}` })), frameRate: 2, repeat: -1 });
+        scene.anims.create({ key: `${key}-${dir}-walk`, frames: [0, 1, 2, 3].map((i) => ({ key, frame: `${dir}-walk-${i}` })), frameRate: 8, repeat: -1 });
     }
+}
 
-    makeMusea(scene);
+/** Le Croupier: an amber hologram with a visor and a bow tie. Frames: idle, deal (arm out), shuffle. */
+function makeCroupier (scene: Scene): void
+{
+    const W = 24;
+    const H = 40;
+    const a1 = '#ffd38a'; const a2 = '#e0a85a'; const a3 = '#a8743a'; const hi = '#fff7e0'; const tie = '#b3243a';
+    makeTexture(scene, 'croupier', W * 3, H, (ctx) => {
+        for (let f = 0; f < 3; f++)
+        {
+            const o = f * W;
+            rect(ctx, o + 7, 2, 10, 9, a2); rect(ctx, o + 8, 3, 8, 7, a1);
+            rect(ctx, o + 5, 2, 14, 2, '#3fa66f'); rect(ctx, o + 7, 0, 10, 2, a3);
+            rect(ctx, o + 9, 6, 1, 1, hi); rect(ctx, o + 14, 6, 1, 1, hi); rect(ctx, o + 10, 8, 4, 1, a3);
+            rect(ctx, o + 6, 12, 12, 12, a2); rect(ctx, o + 9, 12, 6, 12, hi);
+            rect(ctx, o + 10, 12, 4, 2, tie); px(ctx, o + 9, 12, tie); px(ctx, o + 14, 12, tie);
+            rect(ctx, o + 11, 16, 2, 1, a3); rect(ctx, o + 11, 19, 2, 1, a3);
+            rect(ctx, o + 6, 24, 12, 12, a3); rect(ctx, o + 7, 24, 4, 12, a2); rect(ctx, o + 13, 24, 4, 12, a2);
+            if (f === 0) { rect(ctx, o + 4, 13, 2, 9, a2); rect(ctx, o + 18, 13, 2, 9, a2); }
+            if (f === 1) { rect(ctx, o + 4, 13, 2, 9, a2); rect(ctx, o + 18, 15, 5, 2, a2); rect(ctx, o + 21, 13, 3, 4, hi); }
+            if (f === 2) { rect(ctx, o + 4, 16, 4, 2, a2); rect(ctx, o + 16, 16, 4, 2, a2); rect(ctx, o + 9, 18, 6, 4, hi); rect(ctx, o + 10, 19, 4, 2, '#3a1f4a'); }
+        }
+        const img = ctx.getImageData(0, 0, W * 3, H);
+        for (let y = 0; y < H; y++)
+        {
+            const fade = y > 30 ? 1 - (y - 30) / 14 : 1;
+            for (let x = 0; x < W * 3; x++) { const i = (y * W * 3 + x) * 4 + 3; img.data[i] = Math.round(img.data[i] * (y % 2 ? 0.7 : 0.95) * fade); }
+        }
+        ctx.putImageData(img, 0, 0);
+    });
+    const tex = scene.textures.get('croupier');
+    for (let f = 0; f < 3; f++) tex.add(String(f), 0, f * W, 0, W, H);
+    scene.anims.create({ key: 'croupier-idle', frames: [{ key: 'croupier', frame: '0' }], frameRate: 1, repeat: -1 });
+    scene.anims.create({ key: 'croupier-deal', frames: [{ key: 'croupier', frame: '1' }, { key: 'croupier', frame: '0' }], frameRate: 4, repeat: 0 });
+    scene.anims.create({ key: 'croupier-shuffle', frames: [{ key: 'croupier', frame: '2' }, { key: 'croupier', frame: '0' }], frameRate: 6, repeat: 3 });
 }
 
 /** MUSEA: an original holographic curator with an hourglass emblem. Two frames: welcome and wave. */

@@ -1,5 +1,6 @@
 import type { Scene, GameObjects } from 'phaser';
-import type { PlayerDir } from '../art/characters';
+import type { PlayerDir, AvatarKey } from '../art/characters';
+import { store } from '../../state/store';
 
 /** The visitor sprite: direction, walk cycle and idle breathing. */
 export class Player
@@ -8,12 +9,27 @@ export class Player
     private shadow: GameObjects.Ellipse;
     private dir: PlayerDir = 'up';
     private moving = false;
+    private avatar: AvatarKey;
 
     constructor (scene: Scene, x: number, y: number)
     {
+        this.avatar = store.get().settings.avatar;
         this.shadow = scene.add.ellipse(x, y, 12, 4, 0x000000, 0.35);
-        this.sprite = scene.add.sprite(x, y, 'player', 'up-idle-0').setOrigin(0.5, 1);
-        this.sprite.play('player-up-idle');
+        this.sprite = scene.add.sprite(x, y, `player-${this.avatar}`, 'up-idle-0').setOrigin(0.5, 1);
+        this.sprite.play(this.animKey());
+    }
+
+    private animKey (): string
+    {
+        return `player-${this.avatar}-${this.dir}-${this.moving ? 'walk' : 'idle'}`;
+    }
+
+    /** Themed outfit (card suits). Keeps direction and walk state. */
+    setAvatar (avatar: AvatarKey): void
+    {
+        if (avatar === this.avatar) return;
+        this.avatar = avatar;
+        this.sprite.play(this.animKey(), false);
     }
 
     setPosition (x: number, y: number): void
@@ -40,7 +56,7 @@ export class Player
         {
             this.dir = dir;
             this.moving = moving;
-            this.sprite.play(`player-${dir}-${moving ? 'walk' : 'idle'}`, true);
+            this.sprite.play(this.animKey(), true);
         }
     }
 

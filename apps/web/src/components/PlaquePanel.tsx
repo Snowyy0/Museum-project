@@ -1,4 +1,5 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { signal } from '../state/croupierActions';
 import { ROOM_LABELS, FICTION_LABEL, wingForYear, type Exhibit } from '@musea/shared';
 import { catalogue } from '@musea/shared/content';
 import { Modal } from './Modal';
@@ -19,7 +20,19 @@ export function useArtUrl (art: string): string | undefined
 
 export function PlaquePanel ({ exhibit, onClose }: { exhibit: Exhibit; onClose: () => void })
 {
-    const { restored, tour } = useStore();
+    const { restored, tour, cards } = useStore();
+    const card = cards.find((c) => c.exhibitId === exhibit.id);
+
+    // Learning signals for the Croupier: opening, reading time, quick close.
+    useEffect(() => {
+        signal(exhibit.id, 'open');
+        const opened = Date.now();
+        return () => {
+            const seconds = (Date.now() - opened) / 1000;
+            if (seconds >= 15) signal(exhibit.id, 'read');
+            else if (seconds < 4) signal(exhibit.id, 'quick-close');
+        };
+    }, [exhibit.id]);
     const [status, setStatus] = useState<Status>('idle');
     const isRestored = restored.includes(exhibit.id);
     const wing = wingForYear(exhibit.year)!;
@@ -36,6 +49,7 @@ export function PlaquePanel ({ exhibit, onClose }: { exhibit: Exhibit; onClose: 
             {
                 setStatus('done');
                 announce('Souvenir restauré. Un jeton Mémoire gagné.');
+                signal(exhibit.id, 'restore');
                 guideAfterRestore(exhibit.id);
             }
             else setStatus('already');
@@ -87,6 +101,9 @@ export function PlaquePanel ({ exhibit, onClose }: { exhibit: Exhibit; onClose: 
                         : <button type="button" className="btn btn--small btn--primary" onClick={endTour}>Terminer la visite</button>}
                 </nav>
             )}
+            <p style={{ margin: 0, fontSize: '.9rem' }}>
+                {card ? <>Carte de collection : <strong>{card.rarity === 'legendaire' ? 'légendaire' : card.rarity}</strong>.</> : <>Pas encore de carte : tente la <a href="/roulette">Roulette du Temps</a>.</>}
+            </p>
             <p style={{ margin: 0, fontSize: '.9rem' }}>
                 Lien de cette plaque : <a href={`/objets/${exhibit.id}`}>{location.origin}/objets/{exhibit.id}</a>
             </p>

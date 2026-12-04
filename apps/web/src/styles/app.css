@@ -57,7 +57,7 @@ img { max-width: 100%; }
 .brand small { font-size: .8rem; color: var(--color-muted); }
 .site-nav ul { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
 .site-nav a {
-    display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--space-3);
+    display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--space-2);
     color: var(--color-text); text-decoration: none; border: 2px solid transparent;
 }
 .site-nav a:hover { border-color: var(--color-bronze); }
@@ -209,3 +209,7 @@ dialog.modal::backdrop { background: rgb(8 4 3 / .72); }
     .keys { grid-template-columns: minmax(0, 1fr); }
     .keys dd { margin-bottom: var(--space-2); }
 }
+.dice { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 50; }
+.dice svg { animation: dice-roll .16s linear infinite; filter: drop-shadow(0 6px 0 #000); }
+@keyframes dice-roll { 50% { transform: rotate(14deg) scale(1.08); } }
+.egg { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 60; }

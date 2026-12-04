@@ -25,7 +25,7 @@ export function Logo ()
     );
 }
 
-export function Header ({ route, onSettings }: { route: Route; onSettings: () => void })
+export function Header ({ route, onSettings, onDice }: { route: Route; onSettings: () => void; onDice: () => void })
 {
     const { settings } = useStore();
     return (
@@ -52,7 +52,8 @@ export function Header ({ route, onSettings }: { route: Route; onSettings: () =>
                         </button>
                     ))}
                 </div>
-                <button type="button" className="btn btn--small" onClick={onSettings}>Réglages et pause</button>
+                <button type="button" className="btn btn--small" onClick={onDice} title="Mode hasard : une plaque au hasard (touche R)">Coup de dés</button>
+                <button type="button" className="btn btn--small" onClick={onSettings}>Réglages</button>
             </div>
         </header>
     );

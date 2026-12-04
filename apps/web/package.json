@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit -p . && vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:ai": "node --experimental-strip-types --no-warnings --test src/ai/ai.test.ts"
   },
   "dependencies": {
     "@fontsource/press-start-2p": "^5.1.0",

@@ -3,8 +3,11 @@ import { EventBus } from '../EventBus';
 import { Player } from '../objects/Player';
 import { store, type State } from '../../state/store';
 import type { Place } from '../../places';
+import { coinRain } from '../effects';
 
-export type GameCommand = 'menu' | 'list' | 'guide-toggle' | 'sound-toggle' | 'hall' | 'help';
+export type GameCommand = 'menu' | 'list' | 'guide-toggle' | 'sound-toggle' | 'hall' | 'help' | 'dice' | 'bluff-deal' | 'bluff-true' | 'bluff-false';
+
+export const COMMAND_KEYS: Record<string, GameCommand> = { escape: 'menu', p: 'menu', l: 'list', g: 'guide-toggle', m: 'sound-toggle', h: 'hall', k: 'help', '?': 'help', r: 'dice' };
 
 export interface PlaceSpot {
     place: Place;
@@ -71,6 +74,9 @@ export abstract class ExploreScene extends Scene
         this.addAmbient({ targets: [key, letter], y: '-=2', duration: 450, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
         this.unsubscribe = store.subscribe(() => this.onStore(store.get()));
+        const rain = (): void => coinRain(this, this.reduced);
+        EventBus.on('react:coin-rain', rain);
+        this.events.once('shutdown', () => EventBus.off('react:coin-rain', rain));
         this.events.once('shutdown', () => {
             this.unsubscribe?.();
             this.input.keyboard?.off('keydown', this.onKey, this);
@@ -103,6 +109,7 @@ export abstract class ExploreScene extends Scene
 
     protected onStore (s: State): void
     {
+        this.player?.setAvatar(s.settings.avatar);
         if (s.settings.reducedEffects !== this.reduced)
         {
             this.reduced = s.settings.reducedEffects;
@@ -125,8 +132,7 @@ export abstract class ExploreScene extends Scene
         const k = e.key.toLowerCase();
         if ((k === 'e' || k === 'enter' || k === ' ') && !e.repeat) { this.interact(); return; }
         if (e.repeat) return;
-        const commands: Record<string, GameCommand> = { escape: 'menu', p: 'menu', l: 'list', g: 'guide-toggle', m: 'sound-toggle', h: 'hall', k: 'help', '?': 'help' };
-        const cmd = commands[k];
+        const cmd = COMMAND_KEYS[k];
         if (cmd) { e.preventDefault(); EventBus.emit('game:command', cmd); return; }
         const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
         if (digit) this.onDigit(Number(digit[1]));
