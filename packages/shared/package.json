@@ -9,7 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./content": "./src/content.ts",
-    "./adapt": "./src/adapt.ts"
+    "./adapt": "./src/adapt.ts",
+    "./receptionist": "./src/receptionist.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
