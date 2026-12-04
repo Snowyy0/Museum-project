@@ -135,6 +135,45 @@ function terminal (scene: Scene): void
     });
 }
 
+/** Late-2000s beige CRT PC on a wooden desk for the 2006–2015 wing. */
+function retroPc (scene: Scene): void
+{
+    makeTexture(scene, 'retro-pc', 36, 44, (c) => {
+        // Desk shadow
+        ellipse(c, 18, 40, 15, 4, 'rgba(10,6,12,0.45)');
+        // Wooden desk legs & top
+        rect(c, 5, 27, 3, 13, '#4e2e1c'); rect(c, 28, 27, 3, 13, '#4e2e1c');
+        rect(c, 8, 31, 20, 2, '#3a2013');
+        rect(c, 3, 24, 30, 4, '#8a5a3a'); rect(c, 3, 24, 30, 1, '#b88255');
+        rect(c, 3, 27, 30, 1, '#59362e');
+
+        // Beige desktop tower (right side on desk/underneath)
+        rect(c, 24, 15, 7, 9, '#cfc6b2'); rect(c, 24, 15, 7, 1, '#ebe4d5');
+        rect(c, 30, 15, 1, 9, '#8b816e');
+        rect(c, 25, 17, 4, 1, '#5c5548'); // CD drive
+        rect(c, 25, 19, 3, 1, '#5c5548'); // floppy slot
+        px(c, 28, 22, '#5dff9d'); // power LED
+
+        // Beige CRT monitor stand & chunky casing
+        rect(c, 11, 21, 8, 3, '#b9ae97'); rect(c, 9, 23, 12, 1, '#8b816e');
+        rect(c, 5, 5, 20, 16, '#dfd6c3'); rect(c, 6, 4, 18, 1, '#ebe4d5');
+        rect(c, 24, 5, 1, 16, '#8b816e'); rect(c, 5, 20, 20, 1, '#8b816e');
+
+        // Recessed CRT screen showing classic blue desktop + window
+        rect(c, 7, 7, 15, 11, '#26303d');
+        rect(c, 8, 8, 13, 9, '#3a6ea5');
+        rect(c, 9, 9, 10, 2, '#0a246a'); // Win98/XP blue title bar
+        rect(c, 9, 11, 10, 4, '#d4d0c8'); // grey window body
+        rect(c, 8, 16, 13, 1, '#c0c0c0'); // taskbar
+        px(c, 9, 16, '#2e8b57'); // Start button
+        px(c, 21, 19, '#5dff9d'); // monitor power LED
+
+        // Beige keyboard & mouse on desk
+        rect(c, 7, 25, 14, 2, '#dfd6c3'); rect(c, 8, 25, 12, 1, '#b9ae97');
+        rect(c, 23, 25, 3, 2, '#dfd6c3');
+    });
+}
+
 function casino (scene: Scene): void
 {
     makeTexture(scene, 'token', 12, 8, (c) => {
@@ -204,4 +243,4 @@ function emblems (scene: Scene): void
     draw.forEach((d, i) => makeTexture(scene, `emblem-${WINGS[i].id}`, 16, 16, d));
 }
 
-export const PROP_STEPS: Array<(scene: Scene) => void> = [glow, particles, keycap, lamps, plants, cases, isoBench, terminal, casino, wheel, emblems];
+export const PROP_STEPS: Array<(scene: Scene) => void> = [glow, particles, keycap, lamps, plants, cases, isoBench, terminal, retroPc, casino, wheel, emblems];
